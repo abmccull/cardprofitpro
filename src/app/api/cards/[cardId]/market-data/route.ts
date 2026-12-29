@@ -1,27 +1,28 @@
 import { NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { searchEbayListings, getCompletedSales } from '@/lib/ebay/client';
+import { requireClerkOwnerIds } from '@/lib/authz';
 
 export async function GET(
   request: Request,
-  { params }: { params: { cardId: string } }
+  { params }: { params: Promise<{ cardId: string }> }
 ) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const { cardId } = await params;
+    const supabase = await createRouteHandlerClient({ cookies });
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const authResult = await requireClerkOwnerIds();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Get card details to ensure ownership and get search query
     const { data: card, error: cardError } = await supabase
       .from('cards')
       .select('*')
-      .eq('id', params.cardId)
-      .eq('owner_id', session.user.id)
+      .eq('id', cardId)
+      .in('owner_id', authResult.ownerIds)
       .single();
 
     if (cardError || !card) {
@@ -47,7 +48,7 @@ export async function GET(
 
     // Store market data
     const marketData = [...activeListings, ...completedSales].map(listing => ({
-      card_id: params.cardId,
+      card_id: cardId,
       platform: 'ebay',
       sale_price: listing.price,
       condition: listing.condition || 'Not Specified',
@@ -67,7 +68,7 @@ export async function GET(
     }
 
     // Calculate market insights
-    const completedSalesPrices = completedSales.map(sale => sale.price);
+    const completedSalesPrices = completedSales.map(sale => sale.price.value);
     const marketInsights = completedSalesPrices.length > 0 ? {
       average_price: completedSalesPrices.reduce((a, b) => a + b, 0) / completedSalesPrices.length,
       min_price: Math.min(...completedSalesPrices),

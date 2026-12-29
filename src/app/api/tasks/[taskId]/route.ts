@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import type { TaskStatus } from '@/hooks/use-socket';
+import { requireClerkUserId } from '@/lib/authz';
 
 const updateTaskSchema = z.object({
   status: z.enum(['pending', 'in_progress', 'completed'] as const),
@@ -10,16 +11,16 @@ const updateTaskSchema = z.object({
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { taskId: string } }
+  { params }: { params: Promise<{ taskId: string }> }
 ) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
-
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const { taskId } = await params;
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
     }
+
+    const supabase = await createRouteHandlerClient({ cookies });
 
     // Validate request body
     const body = await request.json();
@@ -32,10 +33,10 @@ export async function PATCH(
         status,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', params.taskId)
+      .eq('id', taskId)
       .select(`
         *,
-        va:assigned_to(name)
+        va:vas(name)
       `)
       .single();
 
@@ -62,7 +63,7 @@ export async function PATCH(
       status: task.status as TaskStatus,
       due_date: task.due_date,
       assigned_to: task.assigned_to,
-      va_name: task.va.name,
+      va_name: task.va && !Array.isArray(task.va) ? task.va.name : 'Unassigned',
       created_at: task.created_at,
     };
 

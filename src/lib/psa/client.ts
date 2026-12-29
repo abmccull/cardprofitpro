@@ -3,11 +3,13 @@ import { z } from 'zod';
 
 const cache = new Cache();
 const CACHE_KEY_PREFIX = 'psa_data_';
-const PSA_API_URL = process.env.PSA_API_URL;
-const PSA_API_KEY = process.env.PSA_API_KEY;
-
-if (!PSA_API_URL || !PSA_API_KEY) {
-  throw new Error('Missing PSA API configuration');
+function getPsaConfig() {
+  const apiUrl = process.env.PSA_API_URL;
+  const apiKey = process.env.PSA_API_KEY;
+  if (!apiUrl || !apiKey) {
+    throw new Error('Missing PSA API configuration');
+  }
+  return { apiUrl, apiKey };
 }
 
 const psaSearchResponseSchema = z.object({
@@ -130,10 +132,11 @@ export async function getGradingData(cardName: string) {
     return JSON.parse(cachedData);
   }
 
-  const response = await fetch(`${PSA_API_URL}/cards/search`, {
+  const { apiUrl, apiKey } = getPsaConfig();
+  const response = await fetch(`${apiUrl}/cards/search`, {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${PSA_API_KEY}`,
+      'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
@@ -152,9 +155,10 @@ export async function getGradingData(cardName: string) {
 }
 
 export async function getGradingStatus(submissionId: string) {
-  const response = await fetch(`${PSA_API_URL}/submissions/${submissionId}`, {
+  const { apiUrl, apiKey } = getPsaConfig();
+  const response = await fetch(`${apiUrl}/submissions/${submissionId}`, {
     headers: {
-      'Authorization': `Bearer ${PSA_API_KEY}`,
+      'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
     }
   });

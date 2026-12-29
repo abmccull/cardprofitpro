@@ -1,16 +1,15 @@
 import { auth } from '@clerk/nextjs/server';
-import { Database } from '@/lib/supabase/types';
 import { WatchlistItems } from './components/watchlist-items';
 import { createClient } from '@/lib/supabase/client';
 
 export default async function WatchlistPage() {
   const { userId } = await auth();
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: watchlistItems } = await supabase
     .from('watchlist')
     .select('*')
-    .eq('user_id', userId)
+    .eq('user_id', userId ?? '')
     .order('end_time', { ascending: true });
 
   return (

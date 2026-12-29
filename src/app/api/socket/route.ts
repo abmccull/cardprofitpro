@@ -1,9 +1,15 @@
 import { NextResponse } from 'next/server';
 import { initSocketServer } from '@/lib/websocket/server';
+import { requireClerkUserId } from '@/lib/authz';
 
 export async function GET(request: Request) {
   try {
-    // @ts-ignore - NextJS doesn't expose the raw request object type
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
+    // @ts-expect-error - NextJS doesn't expose the raw request object type
     initSocketServer(request);
     return NextResponse.json({ success: true });
   } catch (error) {

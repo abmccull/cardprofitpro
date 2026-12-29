@@ -5,13 +5,14 @@ import { useRouter } from 'next/navigation';
 import { Card } from '@/components/ui-migrated/card';
 import { Button } from '@/components/ui-migrated/button';
 import { useToast } from '@/components/ui-migrated/use-toast';
-import { useSocket } from '@/hooks/use-socket';
-import type { CardStatus } from '@/lib/supabase/types';
+import { useSocket, type CardUpdate as SocketCardUpdate } from '@/hooks/use-socket';
+type LifecycleStatus = 'raw' | 'submitted' | 'graded' | 'listed' | 'sold';
+type CardStatus = LifecycleStatus;
 
 type CardData = {
   id: string;
   name: string;
-  status: CardStatus;
+  status: LifecycleStatus;
   purchase_price: number;
   current_value: number;
   updated_at: string;
@@ -19,19 +20,40 @@ type CardData = {
 
 type CardUpdate = {
   id: string;
-  status: CardStatus;
+  status: LifecycleStatus;
 };
 
-const statusColors = {
+function toLifecycleStatus(status: string): LifecycleStatus {
+  switch (status) {
+    case 'raw':
+    case 'submitted':
+    case 'graded':
+    case 'listed':
+    case 'sold':
+      return status;
+    case 'Purchased':
+      return 'raw';
+    case 'Sent for Grading':
+      return 'submitted';
+    case 'Listed':
+      return 'listed';
+    case 'Sold':
+      return 'sold';
+    default:
+      return 'raw';
+  }
+}
+
+const statusColors: Record<LifecycleStatus, string> = {
   raw: 'bg-gray-100 text-gray-800',
   submitted: 'bg-blue-100 text-blue-800',
   graded: 'bg-green-100 text-green-800',
   listed: 'bg-yellow-100 text-yellow-800',
   sold: 'bg-purple-100 text-purple-800',
-} as const;
+};
 
 export default function CardLifecyclePage() {
-  const [selectedStatus, setSelectedStatus] = useState<CardStatus | 'all'>('all');
+  const [selectedStatus, setSelectedStatus] = useState<LifecycleStatus | 'all'>('all');
   const [cards, setCards] = useState<CardData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
@@ -45,16 +67,16 @@ export default function CardLifecyclePage() {
   useEffect(() => {
     // Subscribe to real-time updates for each card
     cards.forEach((card) => {
-      subscribeToCard(card.id, (update: CardUpdate) => {
-        handleCardUpdate(update);
+      subscribeToCard(card.id, (update: SocketCardUpdate) => {
+        handleCardUpdate({ id: update.id, status: toLifecycleStatus(update.status) });
       });
     });
 
     return () => {
       // Cleanup subscriptions
-      cards.forEach((card) => {
-        unsubscribeFromCard((update: CardUpdate) => {
-          handleCardUpdate(update);
+      cards.forEach(() => {
+        unsubscribeFromCard((update: SocketCardUpdate) => {
+          handleCardUpdate({ id: update.id, status: toLifecycleStatus(update.status) });
         });
       });
     };

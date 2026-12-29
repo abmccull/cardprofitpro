@@ -24,10 +24,10 @@ export async function GET() {
       }
 
       return NextResponse.json({ token });
-    } catch (tokenError: any) {
+    } catch (tokenError: unknown) {
       console.error('JWT template error:', tokenError);
       
-      if (tokenError?.status === 404) {
+      if (typeof tokenError === 'object' && tokenError !== null && 'status' in tokenError && tokenError.status === 404) {
         return NextResponse.json(
           { 
             error: 'JWT template "supabase" not found or invalid - please check your Clerk dashboard',
@@ -38,15 +38,15 @@ export async function GET() {
       }
 
       return NextResponse.json(
-        { error: tokenError?.message || 'Failed to generate JWT token' },
-        { status: tokenError?.status || 500 }
+        { error: tokenError instanceof Error ? tokenError.message : 'Failed to generate JWT token' },
+        { status: typeof tokenError === 'object' && tokenError !== null && 'status' in tokenError && typeof tokenError.status === 'number' ? tokenError.status : 500 }
       );
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in auth token route:', error);
     return NextResponse.json(
-      { error: error?.message || 'Internal server error' },
-      { status: error?.status || 500 }
+      { error: error instanceof Error ? error.message : 'Internal server error' },
+      { status: typeof error === 'object' && error !== null && 'status' in error && typeof error.status === 'number' ? error.status : 500 }
     );
   }
 } 

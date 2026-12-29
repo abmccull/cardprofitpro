@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@/lib/supabase/compat';
 import { Card } from '@/components/ui-migrated/card';
 import { Button } from '@/components/ui-migrated/button';
 import type { Database } from '@/lib/supabase/types';
@@ -118,9 +118,9 @@ export function ActiveBiddingClient({ initialSnipes }: ActiveBiddingClientProps)
         <Card key={snipe.id} className="p-6">
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <h3 className="font-medium">{snipe.card_title}</h3>
+              <h3 className="font-medium">{snipe.item_title}</h3>
               <div className="text-sm text-gray-500">
-                Current Bid: ${snipe.current_bid?.toFixed(2) || '0.00'} |
+                Current Bid: ${snipe.current_price?.toFixed(2) || '0.00'} |
                 Max Bid: ${snipe.max_bid.toFixed(2)}
               </div>
               <div className="flex space-x-4 text-sm">
@@ -132,7 +132,7 @@ export function ActiveBiddingClient({ initialSnipes }: ActiveBiddingClientProps)
             </div>
             <div className="flex items-center space-x-4">
               <a
-                href={snipe.ebay_url}
+                href={snipe.item_url ?? `https://www.ebay.com/itm/${snipe.item_id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-blue-600 hover:text-blue-800"

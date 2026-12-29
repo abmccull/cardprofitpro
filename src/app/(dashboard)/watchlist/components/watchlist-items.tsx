@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Card } from '@/components/ui-migrated/card';
 import { Button } from '@/components/ui-migrated/button';
 import { useToast } from '@/components/ui-migrated/use-toast';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@/lib/supabase/compat';
 import { Database } from '@/lib/supabase/types';
 import { Trash2, Bell, BellOff } from 'lucide-react';
 
@@ -64,7 +64,7 @@ export function WatchlistItems({ initialItems }: WatchlistItemsProps) {
         title: 'Item Removed',
         description: 'Item has been removed from your watchlist.',
       });
-    } catch (error) {
+    } catch {
       toast({
         title: 'Error',
         description: 'Failed to remove item from watchlist.',

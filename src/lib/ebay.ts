@@ -1,12 +1,7 @@
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { createClientComponentClient } from "@/lib/supabase/compat";
 import type { Database } from "./supabase/types";
 
 const EBAY_API_URL = "https://api.ebay.com";
-
-interface EbayTokens {
-  access_token: string;
-  expires_at: string;
-}
 
 /**
  * Get the eBay access token for the current user

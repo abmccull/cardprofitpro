@@ -42,7 +42,7 @@ export default function SupabaseProvider({
 
       try {
         // Try to get a token for authenticated access
-        const token = await getToken()
+        const token = await getToken({ template: 'supabase' })
         if (!token) {
           console.log('No token available, using anonymous client')
           setSupabase(baseClient)

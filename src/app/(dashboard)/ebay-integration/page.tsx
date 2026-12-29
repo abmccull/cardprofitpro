@@ -1,9 +1,9 @@
+import { Suspense } from 'react';
 import { auth } from '@clerk/nextjs/server';
 import { cookies } from 'next/headers';
 // Import from @supabase/ssr
-import { createServerClient } from '@supabase/ssr';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import EbayIntegrationClient from './components/ebay-integration-client';
-import type { Database } from '@/types/database.types';
 
 interface EbayConnectionStatus {
   connected: boolean;
@@ -18,7 +18,7 @@ async function getEbayConnectionStatus(userId: string): Promise<EbayConnectionSt
   const cookieStore = await cookies(); // Await cookies()
   
   // Use createServerClient from @supabase/ssr
-  const supabase = createServerClient<any>(
+  const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -26,13 +26,10 @@ async function getEbayConnectionStatus(userId: string): Promise<EbayConnectionSt
         get(name: string) {
           return cookieStore.get(name)?.value;
         },
-        // Add set and remove methods for the client to work correctly
-        set(name: string, value: string, options: any) {
+        set(name: string, value: string, options: CookieOptions) {
           cookieStore.set(name, value, options);
         },
-        remove(name: string, options: any) {
-          // cookieStore.delete needs specific options object or just the name
-          // Pass only the name for simplicity here
+        remove(name: string) {
           cookieStore.delete(name);
         },
       },
@@ -92,6 +89,8 @@ export default async function EbayIntegrationPage() {
   const initialStatus = await getEbayConnectionStatus(userId);
   
   return (
-    <EbayIntegrationClient initialStatus={initialStatus} />
+    <Suspense fallback={<div>Loading eBay integration...</div>}>
+      <EbayIntegrationClient initialStatus={initialStatus} />
+    </Suspense>
   );
 } 

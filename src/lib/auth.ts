@@ -1,30 +1,29 @@
-import { createClient } from './supabase/server';
+import { auth } from '@clerk/nextjs/server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { createClient } from './supabase/server';
 import type { Database } from './supabase/types';
 
 export type User = Database['public']['Tables']['users']['Row'];
 
 export async function getUser() {
-  const supabase = createClient();
-  
+  const { userId } = await auth();
+  if (!userId) {
+    return null;
+  }
+
   try {
-    const { data: { session }, error } = await supabase.auth.getSession();
-    
-    if (error || !session?.user) {
-      return null;
-    }
-    
+    const supabase = createClient();
     const { data: user, error: userError } = await supabase
       .from('users')
       .select('*')
-      .eq('clerk_id', session.user.id)
+      .eq('clerk_id', userId)
       .single();
-    
+
     if (userError || !user) {
       return null;
     }
-    
+
     return user;
   } catch (error) {
     console.error('Error getting user:', error);
@@ -34,17 +33,16 @@ export async function getUser() {
 
 export async function requireUser() {
   const user = await getUser();
-  
+
   if (!user) {
     redirect('/');
   }
-  
+
   return user;
 }
 
 export async function signOut() {
-  const supabase = createClient();
-  await supabase.auth.signOut();
-  cookies().delete('supabase-auth-token');
+  const cookieStore = await cookies();
+  cookieStore.delete('supabase-auth-token');
   redirect('/');
-} 
+}

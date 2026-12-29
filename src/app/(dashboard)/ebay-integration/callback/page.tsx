@@ -4,12 +4,12 @@ import { redirect } from 'next/navigation';
 
 // Define the shape of searchParams for this page
 interface CallbackPageProps {
-  searchParams: {
+  searchParams: Promise<{
     code?: string;
     state?: string;
     error?: string;
     error_description?: string;
-  };
+  }>;
 }
 
 export default async function EbayCallbackPage({ searchParams }: CallbackPageProps) {

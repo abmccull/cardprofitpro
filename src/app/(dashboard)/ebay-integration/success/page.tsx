@@ -23,7 +23,7 @@ export default async function EbaySuccessPage() {
             <p className="font-medium mb-2">Connected to eBay account:</p>
             <p className="text-blue-600 font-semibold">{status.ebayUserId}</p>
             <p className="text-sm text-gray-500 mt-2">
-              Connected on {new Date(status.connectedAt).toLocaleDateString()}
+              Connected on {status.connectedAt ? new Date(status.connectedAt).toLocaleDateString() : 'recently'}
             </p>
           </div>
         )}

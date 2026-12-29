@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
+import { requireClerkUserId } from '@/lib/authz';
 
 export async function POST(request: Request) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Get form data
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     // Generate a unique filename
     const timestamp = Date.now();
     const extension = file.name.split('.').pop();
-    const filename = `${session.user.id}/${timestamp}.${extension}`;
+    const filename = `${authResult.userId}/${timestamp}.${extension}`;
 
     // Upload to Supabase Storage
     const { data, error: uploadError } = await supabase

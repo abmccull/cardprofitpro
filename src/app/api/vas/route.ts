@@ -1,22 +1,16 @@
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-
-type Task = {
-  status: 'pending' | 'in_progress' | 'completed';
-};
-
-type VA = {
-  id: string;
-  name: string;
-  email: string;
-  role: 'grader' | 'lister' | 'researcher';
-  tasks?: Task[];
-};
+import { requireClerkUserId } from '@/lib/authz';
 
 export async function GET() {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
+    const supabase = await createRouteHandlerClient({ cookies });
 
     // Get VAs with their task counts
     const { data, error } = await supabase
@@ -31,14 +25,17 @@ export async function GET() {
     if (error) throw error;
 
     // Transform the data to include task counts
-    const transformedData = (data as VA[]).map(va => ({
-      id: va.id,
-      name: va.name,
-      email: va.email,
-      role: va.role,
-      tasks_completed: va.tasks?.filter((t: Task) => t.status === 'completed').length || 0,
-      active_tasks: va.tasks?.filter((t: Task) => t.status !== 'completed').length || 0
-    }));
+    const transformedData = (data ?? []).map((va) => {
+      const tasks = Array.isArray(va.tasks) ? va.tasks : va.tasks ? [va.tasks] : [];
+      return {
+        id: va.id,
+        name: va.name,
+        email: va.email,
+        role: va.role,
+        tasks_completed: tasks.filter((t) => t.status === 'completed').length,
+        active_tasks: tasks.filter((t) => t.status !== 'completed').length,
+      };
+    });
 
     return NextResponse.json({ data: transformedData });
   } catch (error) {

@@ -1,8 +1,9 @@
 import ebayOAuth from 'ebay-oauth-nodejs-client';
 import { Cache } from '@/lib/cache';
 import { z } from 'zod';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@/lib/supabase/compat';
 import { refreshEbayToken } from './auth';
+import type { EbayBrowseItem, EbayFindingItem, EbayOrder } from './browse-types';
 
 const cache = new Cache();
 const CACHE_KEY = 'ebay_access_token';
@@ -33,7 +34,7 @@ async function getAccessToken(): Promise<string> {
   return access_token;
 }
 
-const ebaySearchResponseSchema = z.object({
+const _ebaySearchResponseSchema = z.object({
   findItemsAdvancedResponse: z.array(z.object({
     searchResult: z.array(z.object({
       item: z.array(z.object({
@@ -135,7 +136,7 @@ export async function searchEbayListings(query: string, filters: SearchFilters =
   }
 
   const data = await response.json();
-  return data.itemSummaries?.map((item: any) => ({
+  return data.itemSummaries?.map((item: EbayBrowseItem) => ({
     itemId: item.itemId,
     title: item.title,
     price: {
@@ -165,7 +166,10 @@ export async function getEbayTransactions(): Promise<EbayTransaction[]> {
   }
 
   // Check if token needs refresh (same as above)
-  if (new Date(connection.expires_at) <= new Date()) {
+  if (connection.expires_at && new Date(connection.expires_at) <= new Date()) {
+    if (!connection.refresh_token) {
+      throw new Error('eBay refresh token is missing');
+    }
     const { access_token, refresh_token, expires_in } = await refreshEbayToken(connection.refresh_token);
     await supabase
       .from('user_connections')
@@ -208,7 +212,7 @@ export async function getEbayTransactions(): Promise<EbayTransaction[]> {
   ]);
 
   // Transform and combine transactions
-  const purchases = purchasesData.orders.map((order: any) => ({
+  const purchases = purchasesData.orders.map((order: EbayOrder) => ({
     itemId: order.lineItems[0].itemId,
     title: order.lineItems[0].title,
     price: {
@@ -220,7 +224,7 @@ export async function getEbayTransactions(): Promise<EbayTransaction[]> {
     status: order.orderFulfillmentStatus,
   }));
 
-  const sales = salesData.orders.map((order: any) => ({
+  const sales = salesData.orders.map((order: EbayOrder) => ({
     itemId: order.lineItems[0].itemId,
     title: order.lineItems[0].title,
     price: {
@@ -263,7 +267,7 @@ export async function getCompletedSales(query: string): Promise<EbaySearchResult
   const data = await response.json();
   const items = data.findCompletedItemsResponse[0].searchResult[0].item || [];
 
-  return items.map((item: any) => ({
+  return items.map((item: EbayFindingItem) => ({
     itemId: item.itemId[0],
     title: item.title[0],
     price: {

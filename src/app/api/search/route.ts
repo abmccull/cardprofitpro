@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { requireClerkUserId } from '@/lib/authz';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,6 +23,11 @@ const searchSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
     const body = await request.json();
     const { query, filters } = searchSchema.parse(body);
 

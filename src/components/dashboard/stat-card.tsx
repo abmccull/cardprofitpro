@@ -7,7 +7,6 @@ import {
   Award,
   DollarSign,
   BarChart4,
-  LucideIcon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui-migrated/card';

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getGradingData, getPopulationReport } from '@/lib/psa/client';
 import { createClient } from '@/lib/supabase/server';
+import { requireClerkUserId } from '@/lib/authz';
 
 type PopulationData = {
   population: Record<string, number>;
@@ -20,6 +21,11 @@ type GradingData = {
 
 export async function GET(request: Request) {
   try {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
     const { searchParams } = new URL(request.url);
     const cardName = searchParams.get('cardName');
     const psaId = searchParams.get('psaId');
@@ -38,7 +44,10 @@ export async function GET(request: Request) {
       data = await getGradingData(cardName) as GradingData;
     } else if (psaId) {
       // Get population report for specific card
-      data = await getPopulationReport(psaId) as PopulationData;
+      const population = await getPopulationReport(psaId);
+      data = population
+        ? { population: { [population.grade]: population.population ?? 0 } }
+        : undefined;
     }
 
     if (!data) {
@@ -52,7 +61,12 @@ export async function GET(request: Request) {
     if (cardName && 'cards' in data && data.cards?.length > 0) {
       const supabase = createClient();
       const card = data.cards[0];
-      const populationData = await getPopulationReport(card.psaId) as PopulationData;
+      const populationResult = await getPopulationReport(card.psaId);
+      const populationData: PopulationData = {
+        population: populationResult
+          ? { [populationResult.grade]: populationResult.population ?? 0 }
+          : {},
+      };
       
       // Calculate average grade and total population
       const totalPop = Object.entries(populationData.population).reduce(
@@ -64,6 +78,7 @@ export async function GET(request: Request) {
         0
       );
       const averageGrade = totalCards > 0 ? totalPop / totalCards : 0;
+      void averageGrade;
 
       await supabase.from('market_data').insert([{
         card_name: cardName,

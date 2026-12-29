@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/client';
+import { requireClerkOwnerIds } from '@/lib/authz';
 
 const updateCardSchema = z.object({
   name: z.string().min(1, 'Name is required').optional(),
@@ -16,16 +16,15 @@ const updateCardSchema = z.object({
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { cardId: string } }
+  { params }: { params: Promise<{ cardId: string }> }
 ) {
   try {
-    const cookieStore = cookies();
-    const supabase = createClient();
+    const { cardId } = await params;
+    const supabase = await createClient();
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const authResult = await requireClerkOwnerIds();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Validate request body
@@ -39,8 +38,8 @@ export async function PATCH(
         ...validatedData,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', params.cardId)
-      .eq('owner_id', session.user.id) // Ensure user owns the card
+      .eq('id', cardId)
+      .in('owner_id', authResult.ownerIds)
       .select(`
         *,
         market_data (
@@ -111,24 +110,23 @@ export async function PATCH(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { cardId: string } }
+  { params }: { params: Promise<{ cardId: string }> }
 ) {
   try {
-    const cookieStore = cookies();
-    const supabase = createClient();
+    const { cardId } = await params;
+    const supabase = await createClient();
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const authResult = await requireClerkOwnerIds();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Delete card (RLS will ensure user owns the card)
     const { error } = await supabase
       .from('cards')
       .delete()
-      .eq('id', params.cardId)
-      .eq('owner_id', session.user.id);
+      .eq('id', cardId)
+      .in('owner_id', authResult.ownerIds);
 
     if (error) {
       console.error('Error deleting card:', error);

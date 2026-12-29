@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui-migrated/card';
 import { useUser } from '@clerk/nextjs';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@/lib/supabase/compat';
 import { LoadingSpinner } from '@/components/loading-spinner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui-migrated/alert';
 import { AlertCircle, TrendingUp, TrendingDown, DollarSign, Package } from 'lucide-react';
@@ -28,7 +28,7 @@ export default function AnalyticsPage() {
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [debugInfo, setDebugInfo] = useState<any>(null);
+  const [debugInfo, setDebugInfo] = useState<unknown>(null);
 
   useEffect(() => {
     if (isSignedIn && user) {
@@ -63,7 +63,7 @@ export default function AnalyticsPage() {
         try {
           // Try to parse as JSON if possible
           errorData = JSON.parse(rawResponseText);
-        } catch (e) {
+        } catch {
           errorData = { rawResponse: rawResponseText };
         }
         
@@ -160,9 +160,9 @@ export default function AnalyticsPage() {
       console.log("✅ Analytics calculated successfully");
       setAnalytics(analytics);
       setError(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('❌ Error loading analytics:', err);
-      setError(err?.message || 'An unexpected error occurred while loading analytics');
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred while loading analytics');
       setDebugInfo(err);
     } finally {
       setIsLoading(false);
@@ -195,13 +195,13 @@ export default function AnalyticsPage() {
           </Button>
         </div>
         
-        {debugInfo && (
+        {debugInfo != null && (
           <Card className="overflow-auto max-h-96">
             <CardHeader>
               <CardTitle>Debug Information</CardTitle>
             </CardHeader>
             <CardContent>
-              <pre className="text-xs">{JSON.stringify(debugInfo, null, 2)}</pre>
+              <pre className="text-xs">{JSON.stringify(debugInfo, null, 2) ?? ''}</pre>
             </CardContent>
           </Card>
         )}

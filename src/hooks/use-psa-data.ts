@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@/lib/supabase/compat';
 import type { Database } from '@/lib/supabase/types';
 
 export interface PSACardData {
@@ -74,9 +74,9 @@ export function usePSAData(certNumber: string | null, includePopulation: boolean
 
         const result = await response.json();
         setData(result.data as PSACardData);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error fetching PSA data:', err);
-        setError(err.message || 'Failed to fetch PSA certification data');
+        setError(err instanceof Error ? err.message : 'Failed to fetch PSA certification data');
       } finally {
         setIsLoading(false);
       }
@@ -89,7 +89,17 @@ export function usePSAData(certNumber: string | null, includePopulation: boolean
 }
 
 export function usePSAOrderTracking(orderNumber: string | null) {
-  const [data, setData] = useState<any | null>(null);
+  const [data, setData] = useState<{
+    order_number?: string;
+    cards_count?: number;
+    status?: string;
+    created_at?: string;
+    received_at?: string;
+    processing_at?: string;
+    shipped_at?: string;
+    completed_at?: string;
+    updated_at?: string;
+  } | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isTrackingNewOrder, setIsTrackingNewOrder] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -115,9 +125,9 @@ export function usePSAOrderTracking(orderNumber: string | null) {
 
         const result = await response.json();
         setData(result.data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error fetching PSA order data:', err);
-        setError(err.message || 'Failed to fetch PSA order data');
+        setError(err instanceof Error ? err.message : 'Failed to fetch PSA order data');
       } finally {
         setIsLoading(false);
       }
@@ -147,9 +157,9 @@ export function usePSAOrderTracking(orderNumber: string | null) {
       const result = await response.json();
       setData(result.data);
       return result;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error tracking PSA order:', err);
-      setError(err.message || 'Failed to track PSA order');
+      setError(err instanceof Error ? err.message : 'Failed to track PSA order');
       throw err;
     } finally {
       setIsTrackingNewOrder(false);

@@ -165,6 +165,11 @@ export function CardDataTable() {
         setIsLoading(true)
         setError(null)
         
+        if (!supabase) {
+          setError("Supabase client is not available")
+          return
+        }
+
         const { data: cards, error } = await supabase
           .from("cards")
           .select("*")
@@ -243,16 +248,10 @@ export function CardDataTable() {
             .filter((col): col is ColumnDef<Card> & { id: string } => Boolean(col.id))
             .map(col => ({
               key: col.id,
-              label: (typeof col.header === 'function' 
-                ? (col.header as any)({ 
-                    column: table.getColumn(col.id)!,
-                    header: col.header,
-                    table
-                  }).props.children[0] 
-                : col.id)
+              label: typeof col.header === 'string' ? col.header : col.id
             }))}
           visibleColumns={Object.entries(columnVisibility)
-            .filter(([_, isVisible]) => isVisible)
+            .filter(([, isVisible]) => isVisible)
             .map(([key]) => key)}
           onVisibilityChange={(columns) => {
             const visibility: VisibilityState = {}

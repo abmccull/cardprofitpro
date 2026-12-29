@@ -14,7 +14,16 @@ export interface TableSortState {
 }
 
 export interface TableFilterState {
-  [columnId: string]: any;
+  [columnId: string]:
+    | string
+    | number
+    | boolean
+    | null
+    | undefined
+    | {
+        type: string;
+        value: unknown;
+      };
 }
 
 export interface TableView {

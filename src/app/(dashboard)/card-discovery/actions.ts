@@ -1,8 +1,9 @@
 'use server';
 
 import { searchEbayListings } from '@/lib/ebay/client';
-import { createServerComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createServerComponentClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
+import { requireClerkUserIdForAction } from '@/lib/authz';
 
 export interface SearchData {
   query: string;
@@ -12,14 +13,12 @@ export interface SearchData {
 }
 
 export async function searchAction(data: SearchData) {
-  const supabase = createServerComponentClient({ cookies });
-  
-  // Get access token from Supabase
-  const { data: { session } } = await supabase.auth.getSession();
+  const supabase = await createServerComponentClient({ cookies });
+  const userId = await requireClerkUserIdForAction();
   const { data: ebayTokens } = await supabase
     .from('ebay_tokens')
     .select('access_token')
-    .eq('user_id', session?.user.id)
+    .eq('user_id', userId)
     .single();
 
   if (!ebayTokens?.access_token) {
@@ -31,12 +30,10 @@ export async function searchAction(data: SearchData) {
   const maxPrice = data.maxPrice ? parseFloat(data.maxPrice) : undefined;
 
   // Search eBay
-  const results = await searchEbayListings({
-    query: data.query,
+  const results = await searchEbayListings(data.query, {
     minPrice,
     maxPrice,
     condition: data.condition ? [data.condition] : undefined,
-    accessToken: ebayTokens.access_token,
   });
 
   return results;

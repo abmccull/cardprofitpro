@@ -1,17 +1,22 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
+import { requireClerkUserId } from '@/lib/authz';
 
 export async function POST(request: Request) {
   try {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
     const supabase = createClient();
     const formData = await request.formData();
     const image = formData.get('image') as File;
-    const userId = formData.get('userId') as string;
     const cardId = formData.get('cardId') as string;
 
-    if (!image || !userId) {
+    if (!image) {
       return NextResponse.json(
-        { error: 'Image and userId are required' },
+        { error: 'Image is required' },
         { status: 400 }
       );
     }
@@ -24,7 +29,7 @@ export async function POST(request: Request) {
       estimated_value: 250.00,
       potential_profit: 100.00,
       roi: 0.67,
-      user_id: userId,
+      user_id: authResult.userId,
       card_id: cardId,
     };
 
@@ -54,6 +59,11 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
     const supabase = createClient();
     const { searchParams } = new URL(request.url);
     const cardId = searchParams.get('cardId');
@@ -69,6 +79,7 @@ export async function GET(request: Request) {
       .from('deal_analyses')
       .select('*')
       .eq('card_id', cardId)
+      .eq('user_id', authResult.userId)
       .order('created_at', { ascending: false })
       .limit(1)
       .single();
@@ -89,4 +100,4 @@ export async function GET(request: Request) {
       { status: 500 }
     );
   }
-} 
+}

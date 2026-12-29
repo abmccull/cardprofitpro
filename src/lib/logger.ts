@@ -13,7 +13,7 @@ interface LogEntry {
   level: LogLevel;
   module: string;
   message: string;
-  details?: any;
+  details?: unknown;
 }
 
 // Determine if we should print debug logs
@@ -30,7 +30,7 @@ export class Logger {
     this.logLevel = options.logLevel ?? 'info';
   }
   
-  private createLogEntry(level: LogLevel, message: string, details?: any): LogEntry {
+  private createLogEntry(level: LogLevel, message: string, details?: unknown): LogEntry {
     return {
       timestamp: new Date().toISOString(),
       level,
@@ -51,7 +51,7 @@ export class Logger {
     return levels[level] >= levels[this.logLevel];
   }
   
-  private log(level: LogLevel, message: string, details?: any): void {
+  private log(level: LogLevel, message: string, details?: unknown): void {
     if (!this.shouldLog(level)) return;
     
     const entry = this.createLogEntry(level, message, details);
@@ -84,24 +84,24 @@ export class Logger {
     }
   }
   
-  debug(message: string, details?: any): void {
+  debug(message: string, details?: unknown): void {
     this.log('debug', message, details);
   }
   
-  info(message: string, details?: any): void {
+  info(message: string, details?: unknown): void {
     this.log('info', message, details);
   }
   
-  warn(message: string, details?: any): void {
+  warn(message: string, details?: unknown): void {
     this.log('warn', message, details);
   }
   
-  error(message: string, details?: any): void {
+  error(message: string, details?: unknown): void {
     this.log('error', message, details);
   }
   
   // Helper for API routes to handle errors consistently
-  apiError(message: string, error: any, statusCode: number = 500): NextResponse {
+  apiError(message: string, error: unknown, statusCode: number = 500): NextResponse {
     this.error(message, error);
     
     const errorDetail = error instanceof Error 
@@ -120,7 +120,7 @@ export class Logger {
   }
   
   // Helper for API success responses
-  apiSuccess(data: any, statusCode: number = 200): NextResponse {
+  apiSuccess(data: unknown, statusCode: number = 200): NextResponse {
     return NextResponse.json(
       { 
         data, 

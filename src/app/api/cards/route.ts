@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { z } from 'zod';
 import type { CardStatus } from '@/lib/supabase/types';
 import { createClient } from '@/lib/supabase/client';
+import { requireClerkOwnerIds } from '@/lib/authz';
 
 const cardSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -23,13 +23,11 @@ export async function GET(request: Request) {
     const manufacturer = searchParams.get('manufacturer');
     const maxPrice = searchParams.get('maxPrice');
 
-    const cookieStore = cookies();
-    const supabase = createClient();
+    const supabase = await createClient();
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const authResult = await requireClerkOwnerIds();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Build query
@@ -52,7 +50,7 @@ export async function GET(request: Request) {
           analysis_date
         )
       `)
-      .eq('owner_id', session.user.id);
+      .in('owner_id', authResult.ownerIds);
 
     // Apply filters
     if (status) {
@@ -113,13 +111,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const cookieStore = cookies();
-    const supabase = createClient();
+    const supabase = await createClient();
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const authResult = await requireClerkOwnerIds();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Validate request body
@@ -132,7 +128,7 @@ export async function POST(request: Request) {
       .insert([
         {
           ...validatedData,
-          owner_id: session.user.id,
+          owner_id: authResult.userId,
         },
       ])
       .select()

@@ -149,7 +149,7 @@ export default function Home() {
                   </div>
                 </div>
                 <p className="text-gray-700 italic">
-                  "CardProfit Pro turned a $75 raw card into a PSA 10 that sold for $225. It's a game-changer!"
+                  &quot;CardProfit Pro turned a $75 raw card into a PSA 10 that sold for $225. It&apos;s a game-changer!&quot;
                 </p>
               </div>
               
@@ -164,7 +164,7 @@ export default function Home() {
                   </div>
                 </div>
                 <p className="text-gray-700 italic">
-                  "I used to miss great deals all the time. Now, I've flipped cards for over $1,200 in profit this month alone!"
+                  &quot;I used to miss great deals all the time. Now, I&apos;ve flipped cards for over $1,200 in profit this month alone!&quot;
                 </p>
               </div>
             </div>

@@ -1,176 +1,151 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CardProfitPro
 
-## Getting Started
+CardProfitPro is a Next.js app for tracking sports-card inventory, estimating profit and ROI, and researching market opportunities. Authentication is handled by Clerk. Application data lives in Supabase. Optional integrations include eBay, PSA, OpenAI, and Stripe.
 
-First, ensure all environment variables are properly set in the `.env` file:
+This README is the setup path for a new developer.
 
-```env
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
-CLERK_SECRET_KEY=your_clerk_secret_key
+## Prerequisites
 
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+- Node.js 22
+- npm 10 or newer
+- A Clerk application
+- A Supabase project
 
-# Stripe (Optional)
-STRIPE_SECRET_KEY=your_stripe_secret_key
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key 
+Optional, depending on the screens you need:
 
-# OpenAI
-OPENAI_API_KEY=your_openai_api_key
-```
+- eBay developer credentials
+- PSA API credentials
+- OpenAI API key
+- Stripe keys
 
-Then, run the development server:
+## 1. Install
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/abmccull/cardprofitpro.git
+cd cardprofitpro
+npm ci
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 2. Configure environment variables
 
-## Project Structure
-
-The project is organized as follows:
-
-- `/src/app` - Main application routes using Next.js App Router
-  - `/(auth)` - Authentication-related pages (sign-in, sign-up)
-  - `/(dashboard)` - Protected dashboard pages for authenticated users
-  - `/api` - Backend API endpoints
-- `/src/components` - Reusable UI components
-- `/src/contexts` - React context providers (auth-context, etc.)
-- `/src/lib` - Utility functions and singleton patterns
-- `/public` - Static assets
-
-## Authentication System
-
-This project uses a dual authentication system:
-
-1. **Clerk** - Primary authentication provider for user sessions
-2. **Supabase** - Database and storage provider
-
-The authentication flow involves:
-1. User authenticates with Clerk
-2. User data is synchronized to Supabase via `/api/users/sync` endpoint
-3. Supabase ID is stored in the auth context for database operations
-
-## Common Issues and Troubleshooting
-
-### Authentication Issues
-
-1. **Multiple Supabase Client Instances**
-   - The application uses singleton patterns to prevent multiple instances
-   - Always use the client exported from `/src/lib/supabase-admin.ts` for admin operations
-   - Regular client operations should use the client from `/src/lib/supabase.ts`
-
-2. **Environment Variables**
-   - Ensure `SUPABASE_SERVICE_ROLE_KEY` is correctly set for admin operations
-   - Public API keys should be prefixed with `NEXT_PUBLIC_`
-   - After updating env variables, restart the development server completely
-
-3. **User Synchronization Failures**
-   - Check logs for specific errors in `/api/users/sync` endpoint
-   - The sync endpoint uses the Clerk user ID to link accounts
-
-### Build and Caching Issues
-
-1. **Webpack Caching Errors**
-   - If you encounter `ENOENT: no such file or directory` errors with Webpack cache:
-   ```bash
-   # Clear Next.js cache
-   rm -rf .next/cache
-   # or on Windows
-   Remove-Item -Recurse -Force .next/cache
-   ```
-
-2. **Module Resolution Issues**
-   - If you get "Cannot find module" errors, try:
-   ```bash
-   # Clear the build completely
-   rm -rf .next
-   # or on Windows
-   Remove-Item -Recurse -Force .next
-   ```
-
-### TypeScript and Linting
-
-1. **Type Safety with External APIs**
-   - Use proper type assertions when working with external APIs
-   - For Supabase data, define database types in `/src/types/database.types.ts`
-   
-2. **Common Type Issues**
-   - Avoid using `any` - prefer `unknown` with type guards
-   - For error handling, use proper error typing patterns:
-   ```typescript
-   try {
-     // code
-   } catch (error: unknown) {
-     const errorMessage = error instanceof Error ? error.message : String(error);
-     // handle error
-   }
-   ```
-
-## Deployment
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-When deploying, ensure all environment variables are properly configured in your deployment platform.
-
-## Learn More
-
-To learn more about the technologies used in this project:
-
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Clerk Authentication](https://clerk.com/docs)
-- [Supabase Documentation](https://supabase.com/docs)
-- [Tailwind CSS](https://tailwindcss.com/docs)
-- [shadcn/ui](https://ui.shadcn.com)
-
-# Database Setup and Debugging
-
-## Setting Up the Database
-
-CardProfitPro requires a properly configured Supabase database. There are two ways to set it up:
-
-### Option 1: Manual SQL Setup (Recommended)
-
-Follow the step-by-step guide to manually create the database tables using SQL:
-
-1. Go to your Supabase dashboard and open the SQL Editor
-2. Follow the instructions in [Manual Database Setup Guide](./docs/MANUAL_DB_SETUP.md)
-
-This approach is the most reliable and provides full control over the database structure.
-
-### Option 2: Automated Setup Script (Experimental)
-
-If you have the appropriate permissions, you can try the setup script:
+Copy the example file and fill in real values from your Clerk and Supabase dashboards:
 
 ```bash
-# Install dependencies first
-npm install
+cp .env.example .env.local
+```
 
-# Set up the database tables and functions
+Required for local boot:
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk browser key |
+| `CLERK_SECRET_KEY` | Clerk server key |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only admin key |
+| `NEXT_PUBLIC_APP_URL` | Usually `http://localhost:3000` |
+
+Add eBay, PSA, OpenAI, and Stripe values when you work on those features. Never commit `.env.local`. The service-role key must stay on the server.
+
+Clerk sign-in and sign-up routes live under `/auth/sign-in` and `/auth/sign-up`. Point the Clerk dashboard at those paths if you change the defaults.
+
+Create a Clerk JWT template named `supabase` so browser and server Supabase clients can send the signed-in user token. Without that template, those clients fall back to the anonymous key and RLS policies that depend on `auth.uid()` will not see the Clerk user.
+
+## 3. Prepare the database
+
+CardProfitPro expects Supabase tables for users, cards, analytics, tasks, watchlists, eBay tokens, and related records.
+
+Use one of these paths:
+
+1. Follow [docs/MANUAL_DB_SETUP.md](./docs/MANUAL_DB_SETUP.md) in the Supabase SQL editor. This is the reliable option.
+2. If you already have a service-role key and a disposable development project, you can try:
+
+```bash
 npm run setup-db
 ```
 
-Note: This script may not work in all environments due to permission restrictions.
+The setup script is experimental and should never be pointed at production.
 
-## Debug Page
+Row Level Security examples in the setup docs still use `auth.uid()`. With the Clerk `supabase` JWT template, `auth.uid()` is the Clerk user id. Some tables still store the Supabase `users.id` UUID in `owner_id`, so review policies before relying on RLS alone. Several server helpers currently use the service-role key and enforce ownership in application code.
 
-The application includes a debug page at `/debug` that helps troubleshoot database connection issues. It shows:
+## 4. Run the app
 
-- Connection status to Supabase
-- Available tables
-- Database schema information
-- Sample card data
+```bash
+npm run dev
+```
 
-If you're experiencing issues, visit the debug page first to diagnose potential problems.
+Open [http://localhost:3000](http://localhost:3000).
 
-See [Debug and Fix Guide](./docs/DEBUG_AND_FIX.md) for common issues and solutions.
+Useful routes:
+
+- `/` marketing homepage
+- `/dashboard` signed-in overview
+- `/my-cards` inventory
+- `/card-profit-pulse` opportunity table
+- `/card-discovery` eBay search
+- `/debug` local database diagnostics
+
+`/debug` and `/debug-actions/create-test-card` are disabled in production.
+
+## 5. Verify your checkout
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+GitHub Actions runs the same checks on pull requests.
+
+## Project layout
+
+- `src/app` — App Router pages and API routes
+- `src/app/(dashboard)` — signed-in product screens
+- `src/components` — UI components
+- `src/lib` — auth helpers, profit math, eBay/PSA clients, Supabase clients
+- `src/lib/*.test.ts` — unit tests for core logic
+- `docs/` — setup notes and the December 2026 audit
+- `public/` — static assets
+
+## Authentication model
+
+1. The user signs in with Clerk.
+2. Middleware protects dashboard routes.
+3. API routes and server actions read the Clerk user id.
+4. `/api/users/sync` upserts a `users` row keyed by `clerk_id`.
+5. Card ownership checks accept the Clerk id and the mapped Supabase user id.
+
+Do not trust client-supplied user ids or `X-Clerk-User-Id` headers.
+
+## Common issues
+
+**Missing environment variables.** Restart `npm run dev` after editing `.env.local`.
+
+**Build fails on `useSearchParams()`.** Pages that read search params must wrap that subtree in React `Suspense`.
+
+**Supabase queries return empty results.** Confirm the tables exist, the signed-in Clerk user has been synced, and `owner_id` matches the Clerk id or mapped `users.id`.
+
+**Type errors after pulling.** Run `npm ci`, then `npm run typecheck`.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the Next.js dev server |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | ESLint via Next.js |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Vitest unit tests |
+| `npm run test:coverage` | Unit tests with coverage |
+| `npm run setup-db` | Experimental database setup |
+
+## Further reading
+
+- [December 2026 audit](./docs/AUDIT-2026-12.md)
+- [Manual database setup](./docs/MANUAL_DB_SETUP.md)
+- [Debug and fix guide](./docs/DEBUG_AND_FIX.md)
+- [Next.js docs](https://nextjs.org/docs)
+- [Clerk docs](https://clerk.com/docs)
+- [Supabase docs](https://supabase.com/docs)

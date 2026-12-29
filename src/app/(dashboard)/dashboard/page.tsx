@@ -7,15 +7,18 @@ import { createClient } from "@/lib/supabase/client";
 export default async function DashboardPage() {
   const { userId } = await auth();
   const user = await currentUser();
+  if (!userId) {
+    return null;
+  }
   
   // Initialize Supabase client
-  const supabase = createClient();
+  const supabase = await createClient();
 
   // Get counts of cards, PSA submissions, total profit
   const { count: cardsCount } = await supabase
     .from('cards')
     .select('*', { count: 'exact', head: true })
-    .eq('user_id', userId);
+    .eq('owner_id', userId);
 
   const { count: psaOrdersCount } = await supabase
     .from('psa_grading_orders')
@@ -27,7 +30,7 @@ export default async function DashboardPage() {
   const { data: soldCards } = await supabase
     .from('cards')
     .select('purchase_price, sale_price')
-    .eq('user_id', userId)
+    .eq('owner_id', userId)
     .eq('is_sold', true);
 
   // Calculate total profit and ROI
@@ -50,7 +53,7 @@ export default async function DashboardPage() {
   const { data: recentCardActivity } = await supabase
     .from('cards')
     .select('id, name, created_at, purchase_price, sale_price, is_sold')
-    .eq('user_id', userId)
+    .eq('owner_id', userId)
     .order('created_at', { ascending: false })
     .limit(3);
 
@@ -58,7 +61,7 @@ export default async function DashboardPage() {
   const activityItems: ActivityItem[] = (recentCardActivity || []).map(card => ({
     id: card.id,
     title: card.name,
-    timestamp: card.created_at,
+    timestamp: card.created_at ?? new Date().toISOString(),
     type: card.is_sold ? 'card_sold' : 'card_added',
     description: card.is_sold 
       ? `Sold for $${(card.sale_price || 0).toFixed(2)}`

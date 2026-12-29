@@ -1,9 +1,16 @@
 import { NextResponse } from 'next/server';
 import { searchCards, getCardPrices } from '@/lib/ebay/client';
 import { createClient } from '@/lib/supabase/server';
+import { calculateMarketInsights, extractSalePrice } from '@/lib/market-insights';
+import { requireClerkUserId } from '@/lib/authz';
 
 export async function GET(request: Request) {
   try {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
     const { searchParams } = new URL(request.url);
     const cardName = searchParams.get('cardName');
     
@@ -21,12 +28,15 @@ export async function GET(request: Request) {
     const salesData = await getCardPrices(cardName);
 
     // Calculate market insights
-    const prices = salesData.sales.map((sale: any) => sale.price.value);
+    const prices = salesData.sales
+      .map((sale: unknown) => extractSalePrice(sale))
+      .filter((price: number | null): price is number => price !== null);
+    const insights = calculateMarketInsights(prices);
     const marketInsights = {
-      averagePrice: prices.reduce((a: number, b: number) => a + b, 0) / prices.length,
-      minPrice: Math.min(...prices),
-      maxPrice: Math.max(...prices),
-      totalSales: prices.length,
+      averagePrice: insights?.averagePrice ?? 0,
+      minPrice: insights?.minPrice ?? 0,
+      maxPrice: insights?.maxPrice ?? 0,
+      totalSales: insights?.totalSales ?? 0,
       recentListings: listings.itemSummaries?.slice(0, 5) || []
     };
 

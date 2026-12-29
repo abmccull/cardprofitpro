@@ -26,14 +26,14 @@ import {
 
 const transactionSchema = z.object({
   title: z.string().min(1, 'Title is required'),
-  price: z.string().min(1, 'Price is required').transform((val) => parseFloat(val)),
+  price: z.string().min(1, 'Price is required'),
   type: z.enum(['purchase', 'sale']),
   platform: z.enum(['facebook', 'instagram', 'tiktok', 'in_person', 'other']),
   date: z.date(),
   notes: z.string().optional(),
 });
 
-type TransactionFormValues = z.infer<typeof transactionSchema>;
+type TransactionFormValues = z.input<typeof transactionSchema>;
 
 export function TransactionForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -43,12 +43,12 @@ export function TransactionForm() {
     resolver: zodResolver(transactionSchema),
     defaultValues: {
       title: '',
-      price: '',
+      price: '0',
       type: 'purchase',
       platform: 'in_person',
       date: new Date(),
       notes: '',
-    } as any,
+    },
   });
 
   async function onSubmit(data: TransactionFormValues) {
@@ -59,7 +59,10 @@ export function TransactionForm() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          price: parseFloat(data.price),
+        }),
       });
 
       if (!response.ok) {
@@ -71,7 +74,7 @@ export function TransactionForm() {
         title: 'Success',
         description: 'Transaction created successfully',
       });
-    } catch (e) {
+    } catch {
       toast({
         title: 'Error',
         description: 'Failed to create transaction',

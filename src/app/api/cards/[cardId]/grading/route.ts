@@ -1,28 +1,27 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { searchPSADatabase, getPopulationReport } from '@/lib/psa/client';
 import { createClient } from '@/lib/supabase/client';
+import { requireClerkOwnerIds } from '@/lib/authz';
 
 export async function GET(
   request: Request,
-  { params }: { params: { cardId: string } }
+  { params }: { params: Promise<{ cardId: string }> }
 ) {
   try {
-    const cookieStore = cookies();
-    const supabase = createClient();
+    const { cardId } = await params;
+    const supabase = await createClient();
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const authResult = await requireClerkOwnerIds();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Get card details to ensure ownership and get search query
     const { data: card, error: cardError } = await supabase
       .from('cards')
       .select('*')
-      .eq('id', params.cardId)
-      .eq('owner_id', session.user.id)
+      .eq('id', cardId)
+      .in('owner_id', authResult.ownerIds)
       .single();
 
     if (cardError || !card) {

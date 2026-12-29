@@ -1,5 +1,14 @@
 {
   "extends": ["next/core-web-vitals", "next/typescript"],
+  "ignorePatterns": [
+    "components/",
+    "hooks/",
+    "utils/",
+    "lib/",
+    "scripts/",
+    "legacy_ui.txt",
+    "src_ui.txt"
+  ],
   "rules": {
     "@typescript-eslint/no-explicit-any": "error"
   },

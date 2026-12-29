@@ -1,25 +1,22 @@
 import { NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
+import { requireClerkUserId } from '@/lib/authz';
 
 export async function POST() {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Delete eBay connection
     const { error: deleteError } = await supabase
       .from('user_connections')
       .delete()
-      .eq('user_id', session.user.id)
+      .eq('user_id', authResult.userId)
       .eq('provider', 'ebay');
 
     if (deleteError) {

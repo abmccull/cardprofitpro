@@ -1,13 +1,12 @@
 'use server';
 
-import { createServerComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createServerComponentClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { randomBytes } from 'crypto';
 import { redirect } from 'next/navigation';
-import { createServerActionClient } from '@supabase/auth-helpers-nextjs';
 import { auth } from '@clerk/nextjs/server';
-import type { Database } from '@/types/database.types';
-import { createServerClient } from '@supabase/ssr';
+import { requireClerkUserIdForAction } from '@/lib/authz';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
 
 // eBay OAuth Configuration
 // You need to register an application in the eBay Developer Program
@@ -15,7 +14,6 @@ import { createServerClient } from '@supabase/ssr';
 const EBAY_CLIENT_ID = process.env.EBAY_CLIENT_ID || '';
 const EBAY_CLIENT_SECRET = process.env.EBAY_CLIENT_SECRET || '';
 const EBAY_REDIRECT_URI = process.env.EBAY_REDIRECT_URI || '';
-const EBAY_RU_NAME = process.env.EBAY_RU_NAME || '';
 
 // eBay Environment URLs - Production environment
 const EBAY_AUTH_URL = 'https://auth.ebay.com/oauth2/authorize';
@@ -47,19 +45,10 @@ export async function initiateEbayAuth() {
   }
 
   try {
-    // Verify user is authenticated - improved cookie handling
     const cookieStore = cookies();
-    const supabase = createServerComponentClient({ cookies: () => cookieStore });
-    
-    // Explicitly await the session
-    const { data, error } = await supabase.auth.getSession();
-    
-    if (error) {
-      console.error("Auth error:", error.message);
-      redirect('/login?returnUrl=/ebay-integration&error=Authentication error: ' + error.message);
-    }
-    
-    if (!data.session?.user.id) {
+    const supabase = await createServerComponentClient({ cookies: () => cookieStore });
+    const { userId } = await auth();
+    if (!userId) {
       redirect('/login?returnUrl=/ebay-integration&error=Please log in to connect your eBay account');
     }
     
@@ -70,7 +59,7 @@ export async function initiateEbayAuth() {
     const { error: upsertError } = await supabase
       .from('user_sessions')
       .upsert({ 
-        user_id: data.session.user.id, 
+        user_id: userId, 
         oauth_state: state, 
         updated_at: new Date().toISOString() 
       }, { 
@@ -105,20 +94,15 @@ export async function handleEbayCallback(code: string, state: string) {
     throw new Error('Missing required OAuth parameters');
   }
 
-  // Verify user is authenticated
   const cookieStore = cookies();
-  const supabase = createServerComponentClient({ cookies: () => cookieStore });
-  const { data: { session } } = await supabase.auth.getSession();
-  
-  if (!session?.user.id) {
-    redirect('/login?returnUrl=/ebay-integration&error=Session expired. Please log in again.');
-  }
+  const supabase = await createServerComponentClient({ cookies: () => cookieStore });
+  const userId = await requireClerkUserIdForAction();
 
   // Verify the state parameter to prevent CSRF attacks
   const { data: sessionData, error: sessionError } = await supabase
     .from('user_sessions')
     .select('oauth_state')
-    .eq('user_id', session.user.id)
+    .eq('user_id', userId)
     .single();
 
   if (sessionError || !sessionData?.oauth_state || sessionData.oauth_state !== state) {
@@ -167,7 +151,7 @@ export async function handleEbayCallback(code: string, state: string) {
   const { error: tokenError } = await supabase
     .from('ebay_tokens')
     .upsert({
-      user_id: session.user.id,
+      user_id: userId,
       access_token: tokenData.access_token,
       refresh_token: tokenData.refresh_token,
       expires_at: expiresAt.toISOString(),
@@ -186,7 +170,7 @@ export async function handleEbayCallback(code: string, state: string) {
   await supabase
     .from('user_sessions')
     .update({ oauth_state: null })
-    .eq('user_id', session.user.id);
+    .eq('user_id', userId);
 
   return { success: true, ebayUserId };
 }
@@ -194,7 +178,7 @@ export async function handleEbayCallback(code: string, state: string) {
 // Function to refresh the access token when it expires
 export async function refreshEbayToken(userId: string) {
   const cookieStore = cookies();
-  const supabase = createServerComponentClient({ cookies: () => cookieStore });
+  const supabase = await createServerComponentClient({ cookies: () => cookieStore });
 
   // Get the current tokens
   const { data: tokenData, error: tokenError } = await supabase
@@ -263,17 +247,17 @@ export async function refreshEbayToken(userId: string) {
 // Function to get the eBay connection status for a user
 export async function getEbayConnectionStatus() {
   const cookieStore = cookies();
-  const supabase = createServerComponentClient({ cookies: () => cookieStore });
-  const { data: { session } } = await supabase.auth.getSession();
+  const supabase = await createServerComponentClient({ cookies: () => cookieStore });
+  const { userId } = await auth();
   
-  if (!session?.user.id) {
+  if (!userId) {
     return { connected: false, reason: 'User not authenticated' };
   }
 
   const { data, error } = await supabase
     .from('ebay_tokens')
     .select('expires_at, ebay_user_id, created_at')
-    .eq('user_id', session.user.id)
+    .eq('user_id', userId)
     .single();
 
   if (error || !data) {
@@ -286,7 +270,7 @@ export async function getEbayConnectionStatus() {
   // If token is expired, try to refresh it
   if (expiresAt <= now) {
     try {
-      await refreshEbayToken(session.user.id);
+      await refreshEbayToken(userId);
       return { 
         connected: true, 
         ebayUserId: data.ebay_user_id,
@@ -294,6 +278,7 @@ export async function getEbayConnectionStatus() {
         tokenStatus: 'refreshed'
       };
     } catch (error) {
+      console.error('Failed to refresh eBay token:', error);
       return { 
         connected: false, 
         reason: 'Token expired and refresh failed',
@@ -320,7 +305,7 @@ export async function storeOauthState(state: string): Promise<{ success: boolean
   const cookieStore = await cookies(); // Await cookies()
   
   // Use createServerClient from @supabase/ssr
-  const supabase = createServerClient<any>(
+  const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -328,10 +313,10 @@ export async function storeOauthState(state: string): Promise<{ success: boolean
         get(name: string) {
           return cookieStore.get(name)?.value;
         },
-        set(name: string, value: string, options: any) {
+        set(name: string, value: string, options: CookieOptions) {
           cookieStore.set(name, value, options);
         },
-        remove(name: string, options: any) {
+        remove(name: string) {
           cookieStore.delete(name);
         },
       },
@@ -343,7 +328,6 @@ export async function storeOauthState(state: string): Promise<{ success: boolean
   }
   
   try {
-    // Use 'any' cast due to potential type mismatches
     const { error } = await supabase
       .from('user_sessions')
       .upsert({
@@ -373,7 +357,7 @@ export async function disconnectEbay(): Promise<{ success: boolean; error?: stri
   const cookieStore = await cookies(); // Await cookies()
   
   // Use createServerClient from @supabase/ssr
-  const supabase = createServerClient<any>(
+  const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -381,10 +365,10 @@ export async function disconnectEbay(): Promise<{ success: boolean; error?: stri
         get(name: string) {
           return cookieStore.get(name)?.value;
         },
-        set(name: string, value: string, options: any) {
+        set(name: string, value: string, options: CookieOptions) {
           cookieStore.set(name, value, options);
         },
-        remove(name: string, options: any) {
+        remove(name: string) {
           cookieStore.delete(name);
         },
       },

@@ -11,7 +11,12 @@ export default function DealAnalyzerPage() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysisResult, setAnalysisResult] = useState<any>(null);
+  const [analysisResult, setAnalysisResult] = useState<{
+    predicted_grade: number;
+    confidence_score: number;
+    estimated_value: number;
+    roi: number;
+  } | null>(null);
   const router = useRouter();
   const { toast } = useToast();
 

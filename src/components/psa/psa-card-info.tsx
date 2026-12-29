@@ -1,6 +1,6 @@
 'use client';
 
-import { usePSAData, PSACardData } from '@/hooks/use-psa-data';
+import { usePSAData } from '@/hooks/use-psa-data';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui-migrated/card';
 import { Badge } from '@/components/ui-migrated/badge';
 import { Skeleton } from '@/components/ui-migrated/skeleton';
@@ -125,7 +125,7 @@ function RarityBadge({
   
   return (
     <Badge variant="outline">
-      {psa10Count} PSA 10s
+      {psa10Count} PSA 10s{totalPopulation ? ` / ${totalPopulation}` : ''}
     </Badge>
   );
 }

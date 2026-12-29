@@ -16,25 +16,16 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui-migrate
 import { Slider } from '@/components/ui-migrated/slider';
 import { Checkbox } from '@/components/ui-migrated/checkbox';
 import { Label } from '@/components/ui-migrated/label';
+import {
+  filterAndSortPulseCards,
+  summarizePulseCards,
+  type PulseCard,
+  type PulseColumnFilters,
+  type PulseSortColumn,
+  type PulseSortDirection,
+} from '@/lib/card-profit-pulse';
 
-// Use the explicit interface instead of the Database type
-interface CardAnalytic {
-  id: number;
-  sport: string;
-  card_id: string;
-  raw_avg: number;
-  psa_9_avg: number | null;
-  psa_10_avg: number;
-  raw_count: number;
-  psa_9_count: number;
-  psa_10_count: number;
-  psa_10_multiplier: number;
-  psa_9_multiplier: number | null;
-  potential_profit_psa_10: number;
-  potential_profit_psa_9: number | null;
-  created_at: string;
-  updated_at: string;
-}
+type CardAnalytic = PulseCard;
 
 interface CardProfitPulseClientProps {
   initialCards: CardAnalytic[];
@@ -42,18 +33,8 @@ interface CardProfitPulseClientProps {
   initialError: string | null;
 }
 
-type SortColumn = 
-  | 'sport'
-  | 'card_id'
-  | 'raw_avg'
-  | 'psa_9_avg'
-  | 'psa_10_avg'
-  | 'psa_10_multiplier'
-  | 'psa_9_multiplier'
-  | 'potential_profit_psa_10'
-  | 'potential_profit_psa_9';
-
-type SortDirection = 'asc' | 'desc';
+type SortColumn = PulseSortColumn;
+type SortDirection = PulseSortDirection;
 
 // Format currency without cents and with commas
 const formatCurrency = (value: number | null): string => {
@@ -77,46 +58,19 @@ const sportOptions = [
   { value: 'Soccer', label: 'Soccer' }
 ];
 
-// Interface for column filters
-interface ColumnFilters {
-  sport: string[];
-  card_id: string;
-  raw_avg: { min: number | null; max: number | null };
-  psa_9_avg: { min: number | null; max: number | null };
-  psa_10_avg: { min: number | null; max: number | null };
-  psa_9_multiplier: { min: number | null; max: number | null };
-  psa_10_multiplier: { min: number | null; max: number | null };
-  potential_profit_psa_9: { min: number | null; max: number | null };
-  potential_profit_psa_10: { min: number | null; max: number | null };
-}
-
-// Type guards for column filters
-const isRangeFilter = (filter: any): filter is { min: number | null; max: number | null } => {
-  return filter && typeof filter === 'object' && ('min' in filter || 'max' in filter);
-};
-
-// Helper functions for min/max values
-const safeMin = (values: number[]): number => {
-  if (values.length === 0) return 0;
-  return Math.min(...values);
-};
-
-const safeMax = (values: number[]): number => {
-  if (values.length === 0) return 1000;
-  return Math.max(...values);
-};
+type ColumnFilters = PulseColumnFilters;
 
 export default function CardProfitPulseClient({ 
   initialCards, 
   lastUpdated, 
   initialError 
 }: CardProfitPulseClientProps) {
-  const [cards, setCards] = useState<CardAnalytic[]>(initialCards);
+  const [cards] = useState<CardAnalytic[]>(initialCards);
   const [filteredCards, setFilteredCards] = useState<CardAnalytic[]>(initialCards);
   const [sportFilter, setSportFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [error, setError] = useState<string | null>(initialError);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [error] = useState<string | null>(initialError);
+  const [isLoading] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedTab, setSelectedTab] = useState<string>('table');
   const [sortColumn, setSortColumn] = useState<SortColumn>('psa_10_multiplier');
@@ -181,13 +135,19 @@ export default function CardProfitPulseClient({
     minOrMax: 'min' | 'max', 
     value: number | null
   ) => {
-    setColumnFilters(prev => ({
-      ...prev,
-      [column]: {
-        ...prev[column],
-        [minOrMax]: value
+    setColumnFilters(prev => {
+      const current = prev[column];
+      if (typeof current === 'string' || Array.isArray(current)) {
+        return prev;
       }
-    }));
+      return {
+        ...prev,
+        [column]: {
+          ...current,
+          [minOrMax]: value
+        }
+      };
+    });
   };
   
   // Helper to update sports filter
@@ -227,13 +187,8 @@ export default function CardProfitPulseClient({
   const cardsPerPage = 50;
   
   // Calculate summary statistics
-  const avgPsa10Multiplier = filteredCards.length > 0 
-    ? filteredCards.reduce((sum, card) => sum + card.psa_10_multiplier, 0) / filteredCards.length
-    : 0;
-  
-  const avgPotentialProfit = filteredCards.length > 0
-    ? filteredCards.reduce((sum, card) => sum + card.potential_profit_psa_10, 0) / filteredCards.length
-    : 0;
+  const { averagePsa10Multiplier: avgPsa10Multiplier, averagePotentialProfit: avgPotentialProfit } =
+    summarizePulseCards(filteredCards);
   
   // Format the lastUpdated date
   const formattedDate = lastUpdated 
@@ -261,143 +216,13 @@ export default function CardProfitPulseClient({
   
   // Apply filters and sorting
   useEffect(() => {
-    let result = [...cards];
-    
-    // Calculate PSA 9 Profit for each card
-    result = result.map(card => ({
-      ...card,
-      potential_profit_psa_9: card.psa_9_avg !== null ? card.psa_9_avg - card.raw_avg : null
-    }));
-    
-    // Apply sport filter (from main sport filter dropdown)
-    if (sportFilter !== 'All') {
-      result = result.filter(card => card.sport === sportFilter);
-    }
-    
-    // Apply search filter
-    if (searchQuery.trim() !== '') {
-      const query = searchQuery.toLowerCase();
-      result = result.filter(card => 
-        card.card_id.toLowerCase().includes(query) ||
-        card.sport.toLowerCase().includes(query)
-      );
-    }
-    
-    // Apply column filters
-    if (columnFilters.sport.length > 0) {
-      result = result.filter(card => columnFilters.sport.includes(card.sport));
-    }
-    
-    if (columnFilters.card_id) {
-      const cardIdQuery = columnFilters.card_id.toLowerCase();
-      result = result.filter(card => card.card_id.toLowerCase().includes(cardIdQuery));
-    }
-    
-    // Apply number range filters
-    if (columnFilters.raw_avg.min !== null) {
-      result = result.filter(card => card.raw_avg >= (columnFilters.raw_avg.min as number));
-    }
-    if (columnFilters.raw_avg.max !== null) {
-      result = result.filter(card => card.raw_avg <= (columnFilters.raw_avg.max as number));
-    }
-    
-    if (columnFilters.psa_9_avg.min !== null) {
-      result = result.filter(card => 
-        card.psa_9_avg !== null && card.psa_9_avg >= (columnFilters.psa_9_avg.min as number)
-      );
-    }
-    if (columnFilters.psa_9_avg.max !== null) {
-      result = result.filter(card => 
-        card.psa_9_avg !== null && card.psa_9_avg <= (columnFilters.psa_9_avg.max as number)
-      );
-    }
-    
-    if (columnFilters.psa_10_avg.min !== null) {
-      result = result.filter(card => card.psa_10_avg >= (columnFilters.psa_10_avg.min as number));
-    }
-    if (columnFilters.psa_10_avg.max !== null) {
-      result = result.filter(card => card.psa_10_avg <= (columnFilters.psa_10_avg.max as number));
-    }
-    
-    if (columnFilters.psa_9_multiplier.min !== null) {
-      result = result.filter(card => 
-        card.psa_9_multiplier !== null && 
-        card.psa_9_multiplier >= (columnFilters.psa_9_multiplier.min as number)
-      );
-    }
-    if (columnFilters.psa_9_multiplier.max !== null) {
-      result = result.filter(card => 
-        card.psa_9_multiplier !== null && 
-        card.psa_9_multiplier <= (columnFilters.psa_9_multiplier.max as number)
-      );
-    }
-    
-    if (columnFilters.psa_10_multiplier.min !== null) {
-      result = result.filter(card => 
-        card.psa_10_multiplier >= (columnFilters.psa_10_multiplier.min as number)
-      );
-    }
-    if (columnFilters.psa_10_multiplier.max !== null) {
-      result = result.filter(card => 
-        card.psa_10_multiplier <= (columnFilters.psa_10_multiplier.max as number)
-      );
-    }
-    
-    if (columnFilters.potential_profit_psa_9.min !== null) {
-      result = result.filter(card => 
-        card.potential_profit_psa_9 !== null && 
-        card.potential_profit_psa_9 >= (columnFilters.potential_profit_psa_9.min as number)
-      );
-    }
-    if (columnFilters.potential_profit_psa_9.max !== null) {
-      result = result.filter(card => 
-        card.potential_profit_psa_9 !== null && 
-        card.potential_profit_psa_9 <= (columnFilters.potential_profit_psa_9.max as number)
-      );
-    }
-    
-    if (columnFilters.potential_profit_psa_10.min !== null) {
-      result = result.filter(card => 
-        card.potential_profit_psa_10 >= (columnFilters.potential_profit_psa_10.min as number)
-      );
-    }
-    if (columnFilters.potential_profit_psa_10.max !== null) {
-      result = result.filter(card => 
-        card.potential_profit_psa_10 <= (columnFilters.potential_profit_psa_10.max as number)
-      );
-    }
-    
-    // Apply sorting
-    result = result.sort((a, b) => {
-      // Handle nulls for nullable columns
-      if (sortColumn === 'psa_9_avg' || sortColumn === 'psa_9_multiplier') {
-        const aValue = a[sortColumn];
-        const bValue = b[sortColumn];
-        
-        if (aValue === null && bValue === null) return 0;
-        if (aValue === null) return sortDirection === 'asc' ? -1 : 1;
-        if (bValue === null) return sortDirection === 'asc' ? 1 : -1;
-      }
-      
-      // For string columns
-      if (sortColumn === 'sport' || sortColumn === 'card_id') {
-        const aValue = a[sortColumn].toLowerCase();
-        const bValue = b[sortColumn].toLowerCase();
-        
-        return sortDirection === 'asc'
-          ? aValue.localeCompare(bValue)
-          : bValue.localeCompare(aValue);
-      }
-      
-      // For number columns
-      const aValue = a[sortColumn];
-      const bValue = b[sortColumn];
-      
-      return sortDirection === 'asc'
-        ? (aValue as number) - (bValue as number)
-        : (bValue as number) - (aValue as number);
+    const result = filterAndSortPulseCards(cards, {
+      sportFilter,
+      searchQuery,
+      columnFilters,
+      sortColumn,
+      sortDirection,
     });
-    
     setFilteredCards(result);
     setCurrentPage(1); // Reset to first page when filters change
   }, [cards, sportFilter, searchQuery, sortColumn, sortDirection, columnFilters]);
@@ -440,7 +265,13 @@ export default function CardProfitPulseClient({
   };
   
   // Custom tooltip for the scatter plot
-  const CustomTooltip = ({ active, payload }: any) => {
+  const CustomTooltip = ({
+    active,
+    payload,
+  }: {
+    active?: boolean;
+    payload?: Array<{ payload: { name: string; sport: string; x: number; y: number; z: number } }>;
+  }) => {
     if (active && payload && payload.length) {
       return (
         <Card className="p-2 shadow-md bg-white border border-gray-200">

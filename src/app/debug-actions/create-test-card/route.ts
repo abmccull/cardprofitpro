@@ -1,27 +1,24 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { Database } from '@/lib/supabase/types';
+import { requireClerkUserId } from '@/lib/authz';
 
-export async function GET(request: Request) {
-  // Get user ID from the query string
-  const { searchParams } = new URL(request.url);
-  const userId = searchParams.get('userId');
-  
-  if (!userId) {
-    return NextResponse.json(
-      { error: 'userId is required as a query parameter' },
-      { status: 400 }
-    );
+export async function GET() {
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+
+  const authResult = await requireClerkUserId();
+  if ('error' in authResult) {
+    return authResult.error;
   }
 
   try {
-    // Create Supabase client with service role key
     const supabase = createClient<Database>(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     );
-    
-    // Create a test card
+
     const { data, error } = await supabase
       .from('cards')
       .insert({
@@ -31,12 +28,12 @@ export async function GET(request: Request) {
         manufacturer: 'Topps',
         purchase_price: 25.99,
         status: 'Purchased',
-        owner_id: userId,
+        owner_id: authResult.userId,
         sport: 'Baseball'
       })
       .select()
       .single();
-      
+
     if (error) {
       console.error('Error creating test card:', error);
       return NextResponse.json(
@@ -44,9 +41,9 @@ export async function GET(request: Request) {
         { status: 500 }
       );
     }
-    
-    return NextResponse.json({ 
-      success: true, 
+
+    return NextResponse.json({
+      success: true,
       message: 'Test card created successfully',
       card: data
     });
@@ -57,4 +54,4 @@ export async function GET(request: Request) {
       { status: 500 }
     );
   }
-} 
+}

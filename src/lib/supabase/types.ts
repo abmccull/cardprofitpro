@@ -5,6 +5,7 @@ export const SportType = {
   Hockey: 'Hockey',
   Pokemon: 'Pokemon',
   WNBA: 'WNBA',
+  Soccer: 'Soccer',
 } as const;
 
 export type SportType = typeof SportType[keyof typeof SportType];
@@ -84,6 +85,7 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['sports']['Row'], 'sport_id'>;
         Update: Partial<Database['public']['Tables']['sports']['Row']>;
+        Relationships: [];
       };
       players: {
         Row: {
@@ -99,6 +101,7 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['players']['Row'], 'player_id' | 'sports'>;
         Update: Partial<Database['public']['Tables']['players']['Row']>;
+        Relationships: [];
       };
       products: {
         Row: {
@@ -108,6 +111,7 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['products']['Row'], 'product_id'>;
         Update: Partial<Database['public']['Tables']['products']['Row']>;
+        Relationships: [];
       };
       sport_product_mapping: {
         Row: {
@@ -125,18 +129,21 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['sport_product_mapping']['Row'], 'mapping_id' | 'products' | 'sports'>;
         Update: Partial<Database['public']['Tables']['sport_product_mapping']['Row']>;
+        Relationships: [];
       };
       users: {
         Row: {
           id: string;
           clerk_id: string;
-          email: string;
+          email: string | null;
           role: UserRole;
-          name: string;
+          name: string | null;
           created_at: string;
+          updated_at: string | null;
         };
-        Insert: Omit<Database['public']['Tables']['users']['Row'], 'id' | 'created_at'>;
+        Insert: Partial<Database['public']['Tables']['users']['Row']> & { clerk_id: string };
         Update: Partial<Database['public']['Tables']['users']['Row']>;
+        Relationships: [];
       };
       cards: {
         Row: {
@@ -145,10 +152,10 @@ export interface Database {
           player: string | null;
           year: number | null;
           manufacturer: string | null;
-          grade: CardGrade | null;
+          grade: CardGrade | string | null;
           grading_company: GradingCompany | null;
           purchase_price: number | null;
-          status: CardStatus | null;
+          status: CardStatus | string | null;
           image_url: string | null;
           owner_id: string;
           created_at: string | null;
@@ -160,11 +167,40 @@ export interface Database {
           is_sold: boolean | null;
           selling_fees: number | null;
           sales_price: number | null;
+          sale_price: number | null;
           purchase_link: string | null;
           source: PurchaseSource | null;
+          current_value: number | null;
+          user_id: string | null;
+          grading_cost: number | null;
+          taxes: number | null;
+          shipping: number | null;
+          all_in_cost: number | null;
+          profit: number | null;
+          roi: number | null;
+          thumbnail_url: string | null;
+          sales_date: string | null;
+          date_shipped_to_grade: string | null;
+          date_received_from_grade: string | null;
+          grading_submission_date: string | null;
+          grading_returned_date: string | null;
+          days_to_grade: number | null;
+          days_held: number | null;
+          is_watchlist: boolean | null;
+          target_price: number | null;
+          watchlist_notes: string | null;
         };
-        Insert: Omit<Database['public']['Tables']['cards']['Row'], 'id' | 'created_at' | 'updated_at'>;
+        Insert: Partial<Database['public']['Tables']['cards']['Row']> & { name: string; owner_id: string };
         Update: Partial<Database['public']['Tables']['cards']['Row']>;
+        Relationships: [
+          {
+            foreignKeyName: 'card_analyses_card_id_fkey';
+            columns: ['card_id'];
+            isOneToOne: false;
+            referencedRelation: 'cards';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       card_features: {
         Row: {
@@ -173,6 +209,7 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['card_features']['Row'], 'id'>;
         Update: Partial<Database['public']['Tables']['card_features']['Row']>;
+        Relationships: [];
       };
       cards_to_features: {
         Row: {
@@ -181,6 +218,7 @@ export interface Database {
         };
         Insert: Database['public']['Tables']['cards_to_features']['Row'];
         Update: Partial<Database['public']['Tables']['cards_to_features']['Row']>;
+        Relationships: [];
       };
       tasks: {
         Row: {
@@ -195,8 +233,21 @@ export interface Database {
           created_at: string;
           updated_at: string;
         };
-        Insert: Omit<Database['public']['Tables']['tasks']['Row'], 'id' | 'created_at' | 'updated_at'>;
+        Insert: Partial<Database['public']['Tables']['tasks']['Row']> & {
+          title: string;
+          assigned_to: string;
+          assigned_by: string;
+        };
         Update: Partial<Database['public']['Tables']['tasks']['Row']>;
+        Relationships: [
+          {
+            foreignKeyName: 'tasks_assigned_to_fkey';
+            columns: ['assigned_to'];
+            isOneToOne: false;
+            referencedRelation: 'vas';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       deal_analyses: {
         Row: {
@@ -212,6 +263,7 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['deal_analyses']['Row'], 'id' | 'created_at'>;
         Update: Partial<Database['public']['Tables']['deal_analyses']['Row']>;
+        Relationships: [];
       };
       market_data: {
         Row: {
@@ -223,9 +275,16 @@ export interface Database {
           total_sales: number;
           data_source: DataSource;
           created_at: string;
+          card_id: string | null;
+          platform: string | null;
+          sale_price: number | null;
+          condition: string | null;
+          sale_date: string | null;
+          listing_url: string | null;
         };
-        Insert: Omit<Database['public']['Tables']['market_data']['Row'], 'id' | 'created_at'>;
+        Insert: Partial<Database['public']['Tables']['market_data']['Row']>;
         Update: Partial<Database['public']['Tables']['market_data']['Row']>;
+        Relationships: [];
       };
       saved_searches: {
         Row: {
@@ -244,8 +303,12 @@ export interface Database {
           created_at: string;
           updated_at: string;
         };
-        Insert: Omit<Database['public']['Tables']['saved_searches']['Row'], 'id' | 'created_at' | 'updated_at'>;
+        Insert: Partial<Database['public']['Tables']['saved_searches']['Row']> & {
+          user_id: string;
+          name: string;
+        };
         Update: Partial<Database['public']['Tables']['saved_searches']['Row']>;
+        Relationships: [];
       };
       saved_searches_features: {
         Row: {
@@ -254,22 +317,32 @@ export interface Database {
         };
         Insert: Database['public']['Tables']['saved_searches_features']['Row'];
         Update: Partial<Database['public']['Tables']['saved_searches_features']['Row']>;
+        Relationships: [];
       };
       watchlist: {
         Row: {
           id: string;
           user_id: string;
           ebay_item_id: string;
+          item_id: string | null;
           title: string;
           price: number;
+          price_value: number | null;
+          price_currency: string | null;
+          condition: string | null;
+          is_auction: boolean | null;
           image_url: string | null;
           listing_url: string;
           end_time: string;
           notes: string | null;
           created_at: string;
         };
-        Insert: Omit<Database['public']['Tables']['watchlist']['Row'], 'id' | 'created_at'>;
+        Insert: Partial<Database['public']['Tables']['watchlist']['Row']> & {
+          user_id: string;
+          title: string;
+        };
         Update: Partial<Database['public']['Tables']['watchlist']['Row']>;
+        Relationships: [];
       };
       snipes: {
         Row: {
@@ -284,7 +357,7 @@ export interface Database {
           snipe_time_seconds: number | null;
           bid_placed_at: string | null;
           error_message: string | null;
-          bid_response: any | null;
+          bid_response: Record<string, unknown> | null;
           end_time: string;
           created_at: string;
           updated_at: string;
@@ -292,8 +365,15 @@ export interface Database {
           item_url: string | null;
           marketplace: string;
         };
-        Insert: Omit<Database['public']['Tables']['snipes']['Row'], 'id' | 'created_at' | 'updated_at'>;
+        Insert: Partial<Database['public']['Tables']['snipes']['Row']> & {
+          user_id: string;
+          item_id: string;
+          item_title: string;
+          current_price: number;
+          max_bid: number;
+        };
         Update: Partial<Database['public']['Tables']['snipes']['Row']>;
+        Relationships: [];
       };
       user_tokens: {
         Row: {
@@ -308,6 +388,7 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['user_tokens']['Row'], 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Database['public']['Tables']['user_tokens']['Row']>;
+        Relationships: [];
       };
       card_psa_data: {
         Row: {
@@ -329,8 +410,12 @@ export interface Database {
           created_at: string;
           updated_at: string;
         };
-        Insert: Omit<Database['public']['Tables']['card_psa_data']['Row'], 'id' | 'created_at' | 'updated_at'>;
+        Insert: Partial<Database['public']['Tables']['card_psa_data']['Row']> & {
+          cert_number: string;
+          grade: string;
+        };
         Update: Partial<Database['public']['Tables']['card_psa_data']['Row']>;
+        Relationships: [];
       };
       psa_grading_orders: {
         Row: {
@@ -355,14 +440,190 @@ export interface Database {
           shipped_at: string | null;
           completed_at: string | null;
         };
-        Insert: Omit<Database['public']['Tables']['psa_grading_orders']['Row'], 'id' | 'created_at' | 'updated_at'>;
+        Insert: Partial<Database['public']['Tables']['psa_grading_orders']['Row']> & {
+          user_id: string;
+          order_number: string;
+        };
         Update: Partial<Database['public']['Tables']['psa_grading_orders']['Row']>;
+        Relationships: [];
+      };
+
+      card_analyses: {
+        Row: {
+          id: string;
+          card_id: string;
+          analyzed_at: string;
+          quality_assessment: Record<string, unknown> | null;
+          detected_text: string[] | null;
+          vision_analysis: Record<string, unknown> | null;
+          image_url: string | null;
+        };
+        Insert: Partial<Database['public']['Tables']['card_analyses']['Row']> & { card_id: string };
+        Update: Partial<Database['public']['Tables']['card_analyses']['Row']>;
+        Relationships: [
+          {
+            foreignKeyName: 'card_analyses_card_id_fkey';
+            columns: ['card_id'];
+            isOneToOne: false;
+            referencedRelation: 'cards';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      vas: {
+        Row: {
+          id: string;
+          name: string;
+          email: string;
+          role: 'grader' | 'lister' | 'researcher';
+        };
+        Insert: Partial<Database['public']['Tables']['vas']['Row']> & { name: string; email: string };
+        Update: Partial<Database['public']['Tables']['vas']['Row']>;
+        Relationships: [
+          {
+            foreignKeyName: 'tasks_assigned_to_fkey';
+            columns: ['assigned_to'];
+            isOneToOne: false;
+            referencedRelation: 'vas';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      ebay_tokens: {
+        Row: {
+          id: string;
+          user_id: string;
+          access_token: string;
+          refresh_token: string;
+          expires_at: string;
+          scope: string | null;
+          token_type: string | null;
+          oauth_state: string | null;
+          ebay_user_id: string | null;
+          created_at: string | null;
+          updated_at: string | null;
+        };
+        Insert: Partial<Database['public']['Tables']['ebay_tokens']['Row']> & { user_id: string };
+        Update: Partial<Database['public']['Tables']['ebay_tokens']['Row']>;
+        Relationships: [];
+      };
+      user_sessions: {
+        Row: {
+          id: string;
+          user_id: string;
+          oauth_state: string | null;
+          created_at: string | null;
+          updated_at: string | null;
+        };
+        Insert: Partial<Database['public']['Tables']['user_sessions']['Row']> & { user_id: string };
+        Update: Partial<Database['public']['Tables']['user_sessions']['Row']>;
+        Relationships: [];
+      };
+      user_connections: {
+        Row: {
+          id: string;
+          user_id: string;
+          provider: string;
+          access_token: string | null;
+          refresh_token: string | null;
+          expires_at: string | null;
+          created_at: string | null;
+          updated_at: string | null;
+        };
+        Insert: Partial<Database['public']['Tables']['user_connections']['Row']> & { user_id: string; provider: string };
+        Update: Partial<Database['public']['Tables']['user_connections']['Row']>;
+        Relationships: [];
+      };
+      transactions: {
+        Row: {
+          id: string;
+          user_id: string;
+          title: string;
+          price: number;
+          type: 'purchase' | 'sale';
+          platform: string;
+          date: string;
+          transaction_date: string | null;
+          notes: string | null;
+          created_at: string | null;
+        };
+        Insert: Partial<Database['public']['Tables']['transactions']['Row']> & { user_id: string; title: string; price: number };
+        Update: Partial<Database['public']['Tables']['transactions']['Row']>;
+        Relationships: [];
+      };
+      ebay_card_analytics: {
+        Row: {
+          id: number;
+          sport: string;
+          card_id: string;
+          raw_avg: number;
+          psa_9_avg: number | null;
+          psa_10_avg: number;
+          raw_count: number;
+          psa_9_count: number;
+          psa_10_count: number;
+          psa_10_multiplier: number;
+          psa_9_multiplier: number | null;
+          potential_profit_psa_10: number;
+          potential_profit_psa_9: number | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database['public']['Tables']['ebay_card_analytics']['Row']>;
+        Update: Partial<Database['public']['Tables']['ebay_card_analytics']['Row']>;
+        Relationships: [];
+      };
+      _health: {
+        Row: { id: string };
+        Insert: { id?: string };
+        Update: { id?: string };
+        Relationships: [];
+      };
+      deletion_logs: {
+        Row: {
+          id: number;
+          notification_id: string;
+          event_date: string;
+          ebay_user_id: string;
+          ebay_username: string;
+          status: 'received' | 'completed' | 'failed';
+          created_at: string;
+          completed_at: string | null;
+          error_message: string | null;
+        };
+        Insert: {
+          id?: number;
+          notification_id: string;
+          event_date: string;
+          ebay_user_id: string;
+          ebay_username: string;
+          status: 'received' | 'completed' | 'failed';
+          created_at?: string;
+          completed_at?: string | null;
+          error_message?: string | null;
+        };
+        Update: {
+          id?: number;
+          notification_id?: string;
+          event_date?: string;
+          ebay_user_id?: string;
+          ebay_username?: string;
+          status?: 'received' | 'completed' | 'failed';
+          created_at?: string;
+          completed_at?: string | null;
+          error_message?: string | null;
+        };
+        Relationships: [];
       };
     };
-    Views: {
-      [_ in never]: never;
-    };
+    Views: Record<string, never>;
     Functions: {
+      get_table_info: {
+        Args: { table_name: string };
+        Returns: Record<string, unknown>;
+      };
+    };
+    CompositeTypes: {
       [_ in never]: never;
     };
     Enums: {

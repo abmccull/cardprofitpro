@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { exchangeEbayCode } from '@/lib/ebay/auth';
+import { requireClerkUserId } from '@/lib/authz';
 
 export async function GET(request: Request) {
   try {
@@ -14,11 +15,10 @@ export async function GET(request: Request) {
       );
     }
 
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
       return NextResponse.redirect(
         `${process.env.NEXT_PUBLIC_APP_URL}/login?error=Unauthorized`
       );
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     const { error: updateError } = await supabase
       .from('user_connections')
       .upsert({
-        user_id: session.user.id,
+        user_id: authResult.userId,
         provider: 'ebay',
         access_token,
         refresh_token,
