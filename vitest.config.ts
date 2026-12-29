@@ -18,6 +18,7 @@ export default defineConfig({
         'src/lib/market-insights.ts',
         'src/lib/ebay-challenge.ts',
         'src/lib/card-fields.ts',
+        'src/lib/supabase/compat.ts',
       ],
     },
   },

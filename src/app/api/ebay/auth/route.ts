@@ -1,4 +1,4 @@
-import { createRouteHandlerClient } from '@/lib/supabase/compat';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
     const tokens = await tokenResponse.json();
 
     // Store tokens in Supabase
-    const supabase = createRouteHandlerClient<Database>({ cookies });
+    const supabase = await createRouteHandlerClient<Database>({ cookies });
     const { error } = await supabase
       .from('user_tokens')
       .upsert({

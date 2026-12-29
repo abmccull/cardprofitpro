@@ -1,6 +1,6 @@
 'use server';
 
-import { createServerComponentClient } from '@/lib/supabase/compat';
+import { createServerComponentClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { randomBytes } from 'crypto';
 import { redirect } from 'next/navigation';
@@ -46,7 +46,7 @@ export async function initiateEbayAuth() {
 
   try {
     const cookieStore = cookies();
-    const supabase = createServerComponentClient({ cookies: () => cookieStore });
+    const supabase = await createServerComponentClient({ cookies: () => cookieStore });
     const { userId } = await auth();
     if (!userId) {
       redirect('/login?returnUrl=/ebay-integration&error=Please log in to connect your eBay account');
@@ -95,7 +95,7 @@ export async function handleEbayCallback(code: string, state: string) {
   }
 
   const cookieStore = cookies();
-  const supabase = createServerComponentClient({ cookies: () => cookieStore });
+  const supabase = await createServerComponentClient({ cookies: () => cookieStore });
   const userId = await requireClerkUserIdForAction();
 
   // Verify the state parameter to prevent CSRF attacks
@@ -178,7 +178,7 @@ export async function handleEbayCallback(code: string, state: string) {
 // Function to refresh the access token when it expires
 export async function refreshEbayToken(userId: string) {
   const cookieStore = cookies();
-  const supabase = createServerComponentClient({ cookies: () => cookieStore });
+  const supabase = await createServerComponentClient({ cookies: () => cookieStore });
 
   // Get the current tokens
   const { data: tokenData, error: tokenError } = await supabase
@@ -247,7 +247,7 @@ export async function refreshEbayToken(userId: string) {
 // Function to get the eBay connection status for a user
 export async function getEbayConnectionStatus() {
   const cookieStore = cookies();
-  const supabase = createServerComponentClient({ cookies: () => cookieStore });
+  const supabase = await createServerComponentClient({ cookies: () => cookieStore });
   const { userId } = await auth();
   
   if (!userId) {

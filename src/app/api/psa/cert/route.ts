@@ -1,4 +1,4 @@
-import { createRouteHandlerClient } from '@/lib/supabase/compat';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { 
@@ -32,7 +32,7 @@ export async function GET(
     }
     
     // Check for cached data first
-    const supabase = createRouteHandlerClient<Database>({ cookies });
+    const supabase = await createRouteHandlerClient<Database>({ cookies });
     
     // Check if we already have this cert in our database
     const { data: existingData, error: fetchError } = await supabase

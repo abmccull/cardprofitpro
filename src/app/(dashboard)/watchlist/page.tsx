@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/client';
 
 export default async function WatchlistPage() {
   const { userId } = await auth();
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: watchlistItems } = await supabase
     .from('watchlist')

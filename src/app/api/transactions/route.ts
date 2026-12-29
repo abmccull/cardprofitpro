@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@/lib/supabase/compat';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { requireClerkUserId } from '@/lib/authz';
@@ -15,7 +15,7 @@ const transactionSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const authResult = await requireClerkUserId();
     if ('error' in authResult) {
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const authResult = await requireClerkUserId();
     if ('error' in authResult) {

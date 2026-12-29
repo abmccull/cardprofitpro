@@ -1,18 +1,14 @@
-import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
+import { createAuthenticatedSupabaseClient } from '@/lib/supabase/compat';
+import { getClerkSupabaseAccessToken } from '@/lib/supabase/compat-server';
 
-// Create a Supabase client for browser environments - simplified version
-// that doesn't rely on JWT tokens from Clerk
-export function createClient() {
-  // Get Supabase connection details
+export async function createClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-  
-  // Create Supabase client with minimal configuration
-  return createSupabaseClient<Database>(supabaseUrl, supabaseKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    }
-  });
-} 
+
+  return createAuthenticatedSupabaseClient<Database>(
+    supabaseUrl,
+    supabaseKey,
+    getClerkSupabaseAccessToken
+  );
+}

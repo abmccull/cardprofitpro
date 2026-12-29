@@ -1,6 +1,6 @@
 'use server';
 
-import { createServerComponentClient } from '@/lib/supabase/compat';
+import { createServerComponentClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { requireClerkUserIdForAction } from '@/lib/authz';
 
@@ -20,7 +20,7 @@ interface WatchlistItem {
 
 export async function addToWatchlist(item: WatchlistItem) {
   const userId = await requireClerkUserIdForAction();
-  const supabase = createServerComponentClient({ cookies });
+  const supabase = await createServerComponentClient({ cookies });
 
   const { error } = await supabase.from('watchlist').insert({
     user_id: userId,
@@ -44,7 +44,7 @@ export async function addToWatchlist(item: WatchlistItem) {
 
 export async function removeFromWatchlist(itemId: string) {
   const userId = await requireClerkUserIdForAction();
-  const supabase = createServerComponentClient({ cookies });
+  const supabase = await createServerComponentClient({ cookies });
 
   const { error } = await supabase
     .from('watchlist')
@@ -59,7 +59,7 @@ export async function removeFromWatchlist(itemId: string) {
 
 export async function getWatchlist() {
   const userId = await requireClerkUserIdForAction();
-  const supabase = createServerComponentClient({ cookies });
+  const supabase = await createServerComponentClient({ cookies });
 
   const { data, error } = await supabase
     .from('watchlist')

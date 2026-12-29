@@ -20,7 +20,7 @@ export async function PATCH(
 ) {
   try {
     const { cardId } = await params;
-    const supabase = createClient();
+    const supabase = await createClient();
 
     const authResult = await requireClerkOwnerIds();
     if ('error' in authResult) {
@@ -114,7 +114,7 @@ export async function DELETE(
 ) {
   try {
     const { cardId } = await params;
-    const supabase = createClient();
+    const supabase = await createClient();
 
     const authResult = await requireClerkOwnerIds();
     if ('error' in authResult) {

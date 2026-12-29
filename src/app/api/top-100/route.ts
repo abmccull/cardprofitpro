@@ -1,4 +1,4 @@
-import { createRouteHandlerClient } from '@/lib/supabase/compat';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import type { Database } from '@/lib/supabase/types';
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const sport = searchParams.get('sport');
 
-    const supabase = createRouteHandlerClient<Database>({ cookies });
+    const supabase = await createRouteHandlerClient<Database>({ cookies });
 
     // Get players for the selected sport
     const { data: players, error: playersError } = await supabase

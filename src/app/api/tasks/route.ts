@@ -1,4 +1,4 @@
-import { createRouteHandlerClient } from '@/lib/supabase/compat';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       return authResult.error;
     }
 
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
 
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       return authResult.error;
     }
 
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const json = taskSchema.parse(await request.json()) as TaskInput;
 
     const { data, error } = await supabase
@@ -114,7 +114,7 @@ export async function PATCH(request: Request) {
       return authResult.error;
     }
 
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const { id, vas, ...updates } = await request.json() as Task & { id: string };
     void vas;
     

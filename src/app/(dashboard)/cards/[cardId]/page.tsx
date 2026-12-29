@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import { createServerComponentClient } from '@/lib/supabase/compat';
+import { createServerComponentClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { Card } from '@/components/ui-migrated/card';
 import { Skeleton } from '@/components/ui-migrated/skeleton';
@@ -64,7 +64,7 @@ function readQualityAssessment(value: Record<string, unknown> | null): {
 }
 
 async function CardDetail({ cardId }: { cardId: string }) {
-  const supabase = createServerComponentClient({ cookies });
+  const supabase = await createServerComponentClient({ cookies });
 
   const { data: card, error } = await supabase
     .from('cards')

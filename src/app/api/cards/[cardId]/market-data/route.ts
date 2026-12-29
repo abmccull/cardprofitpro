@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@/lib/supabase/compat';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { searchEbayListings, getCompletedSales } from '@/lib/ebay/client';
 import { requireClerkOwnerIds } from '@/lib/authz';
@@ -10,7 +10,7 @@ export async function GET(
 ) {
   try {
     const { cardId } = await params;
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const authResult = await requireClerkOwnerIds();
     if ('error' in authResult) {

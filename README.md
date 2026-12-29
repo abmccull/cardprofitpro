@@ -49,6 +49,8 @@ Add eBay, PSA, OpenAI, and Stripe values when you work on those features. Never 
 
 Clerk sign-in and sign-up routes live under `/auth/sign-in` and `/auth/sign-up`. Point the Clerk dashboard at those paths if you change the defaults.
 
+Create a Clerk JWT template named `supabase` so browser and server Supabase clients can send the signed-in user token. Without that template, those clients fall back to the anonymous key and RLS policies that depend on `auth.uid()` will not see the Clerk user.
+
 ## 3. Prepare the database
 
 CardProfitPro expects Supabase tables for users, cards, analytics, tasks, watchlists, eBay tokens, and related records.
@@ -64,7 +66,7 @@ npm run setup-db
 
 The setup script is experimental and should never be pointed at production.
 
-Row Level Security examples in the setup docs still use `auth.uid()`. This app identifies users with Clerk ids, so review policies before relying on RLS alone. Several server helpers currently use the service-role key and enforce ownership in application code.
+Row Level Security examples in the setup docs still use `auth.uid()`. With the Clerk `supabase` JWT template, `auth.uid()` is the Clerk user id. Some tables still store the Supabase `users.id` UUID in `owner_id`, so review policies before relying on RLS alone. Several server helpers currently use the service-role key and enforce ownership in application code.
 
 ## 4. Run the app
 

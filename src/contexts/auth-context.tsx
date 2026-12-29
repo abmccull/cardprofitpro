@@ -9,7 +9,10 @@ import {
 } from 'react';
 import { useAuth as useClerkAuth, useSession } from '@clerk/nextjs';
 import { useToast } from '@/components/ui-migrated/use-toast';
-import { createClientComponentClient } from '@/lib/supabase/compat';
+import {
+  createClientComponentClient,
+  setBrowserSupabaseAccessToken,
+} from '@/lib/supabase/compat';
 import type { Database } from '@/types/database.types';
 
 type AuthContextType = {
@@ -22,44 +25,52 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { isLoaded, isSignedIn, userId } = useClerkAuth();
+  const { isLoaded, isSignedIn, userId, getToken } = useClerkAuth();
   const { session } = useSession();
   const { toast } = useToast();
   const [supabase, setSupabase] = useState<ReturnType<typeof createClientComponentClient<Database>> | null>(null);
 
-  // Initialize Supabase client using the helper
   useEffect(() => {
-    // Check Clerk readiness
     if (!isLoaded || !session) {
+      setBrowserSupabaseAccessToken(null);
       setSupabase(null);
       return;
     }
 
-    try {
-      // Create Supabase client using the helper designed for client components
-      // This helper handles cookie management and might be necessary for the native integration
-      const supabaseClient = createClientComponentClient<Database>();
-      setSupabase(supabaseClient);
-      console.log('Supabase client initialized using createClientComponentClient helper');
+    let cancelled = false;
 
-    } catch (error) {
-      console.error('Error initializing Supabase client with helper:', error);
-      toast({
-        title: 'Connection Error',
-        description: `Failed to connect to the database. ${error instanceof Error ? error.message : ''}`,
-        variant: 'destructive',
-      });
-      setSupabase(null);
-    }
+    const initClient = async () => {
+      try {
+        const token = await getToken({ template: 'supabase' });
+        if (cancelled) {
+          return;
+        }
+        setBrowserSupabaseAccessToken(token);
+        const supabaseClient = createClientComponentClient<Database>();
+        setSupabase(supabaseClient);
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        console.error('Error initializing Supabase client with helper:', error);
+        setBrowserSupabaseAccessToken(null);
+        toast({
+          title: 'Connection Error',
+          description: `Failed to connect to the database. ${error instanceof Error ? error.message : ''}`,
+          variant: 'destructive',
+        });
+        setSupabase(null);
+      }
+    };
 
-    // Cleanup function
+    void initClient();
+
     return () => {
-      // No explicit cleanup needed for the helper client instance itself
-      // but we reset the state if the component unmounts or dependencies change
+      cancelled = true;
+      setBrowserSupabaseAccessToken(null);
       setSupabase(null);
     };
-  // Dependencies now only rely on Clerk's readiness and session object presence
-  }, [isLoaded, session, toast]);
+  }, [getToken, isLoaded, session, toast]);
 
   return (
     <AuthContext.Provider

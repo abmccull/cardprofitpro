@@ -9,7 +9,7 @@ export async function POST(
 ) {
   try {
     const { cardId } = await params;
-    const supabase = createClient();
+    const supabase = await createClient();
 
     const authResult = await requireClerkOwnerIds();
     if ('error' in authResult) {

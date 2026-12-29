@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@/lib/supabase/compat';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import type { TaskStatus } from '@/hooks/use-socket';
@@ -20,7 +20,7 @@ export async function PATCH(
       return authResult.error;
     }
 
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     // Validate request body
     const body = await request.json();

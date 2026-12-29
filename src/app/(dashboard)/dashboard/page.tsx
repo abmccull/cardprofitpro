@@ -12,7 +12,7 @@ export default async function DashboardPage() {
   }
   
   // Initialize Supabase client
-  const supabase = createClient();
+  const supabase = await createClient();
 
   // Get counts of cards, PSA submissions, total profit
   const { count: cardsCount } = await supabase

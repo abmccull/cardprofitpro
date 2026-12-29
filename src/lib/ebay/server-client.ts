@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { cookies } from 'next/headers';
-import { createServerComponentClient } from '@/lib/supabase/compat';
+import { createServerComponentClient } from '@/lib/supabase/compat-server';
 import { Database, SportType, BuyingFormat, LocationType } from '@/lib/supabase/types';
 
 const ebaySearchResultSchema = z.object({
@@ -124,7 +124,7 @@ export async function searchEbayWithFilters(filters: EbaySearchFilters): Promise
 }
 
 export async function getSavedSearches(userId: string) {
-  const supabase = createServerComponentClient<Database>({ cookies });
+  const supabase = await createServerComponentClient<Database>({ cookies });
   
   const { data: searches, error } = await supabase
     .from('saved_searches')
@@ -154,7 +154,7 @@ export async function saveSearch(
   filters: EbaySearchFilters,
   autoPopulate: boolean = false
 ) {
-  const supabase = createServerComponentClient<Database>({ cookies });
+  const supabase = await createServerComponentClient<Database>({ cookies });
   
   try {
     const { data: savedSearch, error: saveError } = await supabase

@@ -1,4 +1,4 @@
-import { createRouteHandlerClient } from '@/lib/supabase/compat';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
@@ -29,7 +29,7 @@ export async function GET(
       );
     }
     
-    const supabase = createRouteHandlerClient<Database>({ cookies });
+    const supabase = await createRouteHandlerClient<Database>({ cookies });
     
     // Check if we already have this order in our database
     const { data: existingOrder, error: fetchError } = await supabase
@@ -150,7 +150,7 @@ export async function POST(
       last_checked: new Date().toISOString()
     };
     
-    const supabase = createRouteHandlerClient<Database>({ cookies });
+    const supabase = await createRouteHandlerClient<Database>({ cookies });
     
     // Store in database
     const { data, error } = await supabase

@@ -1,7 +1,7 @@
 'use server';
 
 import { searchEbayListings } from '@/lib/ebay/client';
-import { createServerComponentClient } from '@/lib/supabase/compat';
+import { createServerComponentClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { requireClerkUserIdForAction } from '@/lib/authz';
 
@@ -13,7 +13,7 @@ export interface SearchData {
 }
 
 export async function searchAction(data: SearchData) {
-  const supabase = createServerComponentClient({ cookies });
+  const supabase = await createServerComponentClient({ cookies });
   const userId = await requireClerkUserIdForAction();
   const { data: ebayTokens } = await supabase
     .from('ebay_tokens')

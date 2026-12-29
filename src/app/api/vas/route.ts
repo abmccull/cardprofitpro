@@ -1,4 +1,4 @@
-import { createRouteHandlerClient } from '@/lib/supabase/compat';
+import { createRouteHandlerClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { requireClerkUserId } from '@/lib/authz';
@@ -10,7 +10,7 @@ export async function GET() {
       return authResult.error;
     }
 
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     // Get VAs with their task counts
     const { data, error } = await supabase

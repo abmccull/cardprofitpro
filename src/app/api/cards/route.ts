@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     const manufacturer = searchParams.get('manufacturer');
     const maxPrice = searchParams.get('maxPrice');
 
-    const supabase = createClient();
+    const supabase = await createClient();
 
     const authResult = await requireClerkOwnerIds();
     if ('error' in authResult) {
@@ -111,7 +111,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
 
     const authResult = await requireClerkOwnerIds();
     if ('error' in authResult) {

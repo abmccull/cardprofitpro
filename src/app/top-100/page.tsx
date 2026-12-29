@@ -1,4 +1,4 @@
-import { createServerComponentClient } from '@/lib/supabase/compat';
+import { createServerComponentClient } from '@/lib/supabase/compat-server';
 import { cookies } from 'next/headers';
 import { Top100Client } from '@/components/top-100-client';
 import type { Database } from '@/lib/supabase/types';
@@ -6,7 +6,7 @@ import type { Database } from '@/lib/supabase/types';
 export const dynamic = 'force-dynamic';
 
 export default async function Top100Page() {
-  const supabase = createServerComponentClient<Database>({ cookies });
+  const supabase = await createServerComponentClient<Database>({ cookies });
 
   // Fetch all sports
   const { data: sports } = await supabase
