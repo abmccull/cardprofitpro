@@ -2,7 +2,7 @@ import ebayOAuth from 'ebay-oauth-nodejs-client';
 
 const createEbayAuth = () => {
   // Use a more type-safe approach to access the constructor
-  // @ts-ignore - Handle both ESM and CJS module formats
+  // @ts-expect-error - Handle both ESM and CJS module formats
   const EbayAuthToken = ebayOAuth.EbayAuthToken || ebayOAuth.default?.EbayAuthToken || ebayOAuth;
   return new EbayAuthToken({
     clientId: process.env.EBAY_CLIENT_ID!,
@@ -51,7 +51,7 @@ export async function refreshEbayToken(refreshToken: string): Promise<{
 }> {
   try {
     // Add the third argument (scope) as an empty string to match the expected signature
-    // @ts-ignore - Handle potential API differences
+    // @ts-expect-error - Handle potential API differences
     const tokenData = await ebayAuth.getAccessToken('PRODUCTION', refreshToken, '');
     return JSON.parse(tokenData);
   } catch (error) {

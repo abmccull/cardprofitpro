@@ -1,4 +1,4 @@
-import { createServerComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createServerComponentClient } from '@/lib/supabase/compat';
 import { cookies } from 'next/headers';
 import { Top100Client } from '@/components/top-100-client';
 import type { Database } from '@/lib/supabase/types';

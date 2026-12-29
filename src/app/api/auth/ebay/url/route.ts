@@ -1,19 +1,12 @@
 import { NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
-import { cookies } from 'next/headers';
 import { getEbayAuthUrl } from '@/lib/ebay/auth';
+import { requireClerkUserId } from '@/lib/authz';
 
 export async function GET() {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
-
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Get eBay authorization URL

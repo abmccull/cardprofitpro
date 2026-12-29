@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui-migrated/card';
 import { Button } from '@/components/ui-migrated/button';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@/lib/supabase/compat';
 import type { Database } from '@/lib/supabase/types';
 import { useToast } from '@/components/ui-migrated/use-toast';
 
@@ -53,9 +53,9 @@ export function SearchResults({ players, isLoading }: SearchResultsProps) {
       // Add card to collection
       const { error } = await supabase.from('cards').insert({
         name: player.player_name,
-        sport: player.sports.sport_name,
+        sport: player.sports.sport_name as Database['public']['Tables']['cards']['Row']['sport'],
         owner_id: supabaseUser.id,
-        status: 'In Collection',
+        status: 'Purchased',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       });
@@ -66,7 +66,7 @@ export function SearchResults({ players, isLoading }: SearchResultsProps) {
         title: 'Success',
         description: `Added ${player.player_name} to your collection`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error adding card:', error);
       toast({
         title: 'Error',

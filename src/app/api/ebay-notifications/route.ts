@@ -1,7 +1,10 @@
-import { createHash } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { Database } from '@/types/supabase';
+import type { Database } from '@/lib/supabase/types';
+import {
+  createEbayChallengeResponse,
+  isAuthorizedEbayNotification,
+} from '@/lib/ebay-challenge';
 
 // Initialize Supabase client
 const supabase = createClient<Database>(
@@ -32,12 +35,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Create the challenge response hash
-    const hash = createHash('sha256');
-    hash.update(challengeCode);
-    hash.update(EBAY_VERIFICATION_TOKEN);
-    hash.update(ENDPOINT_URL);
-    const challengeResponse = hash.digest('hex');
+    const challengeResponse = createEbayChallengeResponse(
+      challengeCode,
+      EBAY_VERIFICATION_TOKEN,
+      ENDPOINT_URL
+    );
 
     // Return the challenge response in the required format
     return NextResponse.json({ challengeResponse }, {
@@ -120,6 +122,13 @@ async function updateDeletionLog(notificationId: string, status: 'completed' | '
 
 export async function POST(request: NextRequest) {
   try {
+    const providedToken =
+      request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ??
+      request.headers.get('x-ebay-verification-token');
+    if (!isAuthorizedEbayNotification(providedToken, EBAY_VERIFICATION_TOKEN)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const payload = await request.json() as EbayDeletionPayload;
     
     // Log the notification for debugging
@@ -154,7 +163,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { 
         error: 'Internal server error',
-        details: error instanceof Error ? error.message : 'Unknown error'
       },
       { status: 500 }
     );

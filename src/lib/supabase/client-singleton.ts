@@ -1,4 +1,4 @@
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@/lib/supabase/compat';
 import type { Database } from './types';
 
 // Define a type for options to prevent issues with too strict type checking

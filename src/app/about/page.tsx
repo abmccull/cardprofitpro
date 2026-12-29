@@ -11,7 +11,7 @@ export default function AboutPage() {
         <section className="prose lg:prose-lg">
           <p className="text-lg mb-6">
             CardProfit Pro is the leading platform for sports card collectors and investors, 
-            providing cutting-edge tools and analytics to maximize your collection's value.
+            providing cutting-edge tools and analytics to maximize your collection&apos;s value.
           </p>
 
           <h2 className="text-2xl font-semibold mt-8 mb-4">Our Mission</h2>
@@ -45,7 +45,7 @@ export default function AboutPage() {
           <h2 className="text-2xl font-semibold mt-8 mb-4">Our Team</h2>
           <p className="mb-6">
             CardProfit Pro was founded by a team of passionate collectors and technology 
-            experts who understand the unique challenges of the sports card market. We're 
+            experts who understand the unique challenges of the sports card market. We&apos;re 
             committed to continuous innovation and providing the best possible experience 
             for our users.
           </p>

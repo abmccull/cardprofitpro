@@ -39,7 +39,7 @@ export const initSocketServer = (req: NextApiResponseWithSocket) => {
               table: 'cards',
               filter: `id=eq.${cardId}`
             },
-            (payload) => {
+            (payload: { new: Record<string, unknown> }) => {
               socket.emit('cardUpdated', payload.new);
             }
           )
@@ -64,7 +64,7 @@ export const initSocketServer = (req: NextApiResponseWithSocket) => {
               table: 'tasks',
               filter: `assigned_to=eq.${userId}`
             },
-            (payload) => {
+            (payload: { new: Record<string, unknown> }) => {
               socket.emit('taskUpdated', payload.new);
             }
           )

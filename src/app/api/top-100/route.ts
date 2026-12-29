@@ -1,13 +1,18 @@
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import type { Database } from '@/lib/supabase/types';
+import { requireClerkUserId } from '@/lib/authz';
 
 export async function GET(request: Request) {
   try {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
     const { searchParams } = new URL(request.url);
     const sport = searchParams.get('sport');
-    const product = searchParams.get('product');
 
     const supabase = createRouteHandlerClient<Database>({ cookies });
 
@@ -23,7 +28,7 @@ export async function GET(request: Request) {
           sport_name
         )
       `)
-      .eq('sports.sport_name', sport)
+      .eq('sports.sport_name', sport ?? '')
       .order('player_name');
 
     if (playersError) {
@@ -43,7 +48,7 @@ export async function GET(request: Request) {
           sport_name
         )
       `)
-      .eq('sports.sport_name', sport);
+      .eq('sports.sport_name', sport ?? '');
 
     if (productsError) {
       console.error('Error fetching products:', productsError);

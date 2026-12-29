@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
+import { requireClerkUserId } from '@/lib/authz';
 
 const transactionSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -16,13 +17,9 @@ export async function POST(request: Request) {
   try {
     const supabase = createRouteHandlerClient({ cookies });
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Validate request body
@@ -33,7 +30,7 @@ export async function POST(request: Request) {
     const { data: transaction, error: insertError } = await supabase
       .from('transactions')
       .insert({
-        user_id: session.user.id,
+        user_id: authResult.userId,
         title: validatedData.title,
         price: validatedData.price,
         type: validatedData.type,
@@ -74,13 +71,9 @@ export async function GET(request: Request) {
   try {
     const supabase = createRouteHandlerClient({ cookies });
 
-    // Get user session
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
     }
 
     // Get URL parameters
@@ -94,10 +87,10 @@ export async function GET(request: Request) {
     let query = supabase
       .from('transactions')
       .select('*')
-      .eq('user_id', session.user.id)
+      .eq('user_id', authResult.userId)
       .order('transaction_date', { ascending: false });
 
-    if (type) {
+    if (type === 'purchase' || type === 'sale') {
       query = query.eq('type', type);
     }
     if (platform) {

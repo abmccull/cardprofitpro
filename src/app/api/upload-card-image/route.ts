@@ -59,21 +59,20 @@ export async function POST(request: NextRequest) {
     }
 
     // Create Supabase client
-    const cookieStore = cookies();
-    
+    const cookieStore = await cookies();
+
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         cookies: {
-          get(name: string) {
-            return cookieStore.get(name)?.value;
+          getAll() {
+            return cookieStore.getAll();
           },
-          set(name: string, value: string, options: { path: string; maxAge: number; domain?: string }) {
-            cookieStore.set({ name, value, ...options });
-          },
-          remove(name: string, options: { path: string; domain?: string }) {
-            cookieStore.set({ name, value: '', ...options, maxAge: 0 });
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              cookieStore.set(name, value, options);
+            });
           },
         },
       }
@@ -115,7 +114,7 @@ export async function POST(request: NextRequest) {
     const uniqueThumbnailName = `thumb_${generateUUID()}.${fileExtension}`;
     
     // Upload original image to Supabase Storage
-    const { data: imageData, error: imageError } = await supabase.storage
+    const { error: imageError } = await supabase.storage
       .from('card-images')
       .upload(`${userId}/${uniqueImageName}`, buffer, {
         contentType: imageFile.type,
@@ -131,7 +130,7 @@ export async function POST(request: NextRequest) {
     }
     
     // Upload thumbnail to Supabase Storage
-    const { data: thumbnailData, error: thumbnailError } = await supabase.storage
+    const { error: thumbnailError } = await supabase.storage
       .from('card-images')
       .upload(`${userId}/thumbnails/${uniqueThumbnailName}`, thumbnailBuffer, {
         contentType: 'image/jpeg',

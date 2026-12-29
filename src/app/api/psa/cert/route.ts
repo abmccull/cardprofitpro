@@ -1,21 +1,24 @@
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
 import { 
   getCertificationByCertNumber, 
   getCertificationWithPopulation,
   mapPSACertToCardData,
-  PSACert,
-  PSAPopulation,
   PSACertResponse
 } from '@/lib/psa-api';
 import type { Database } from '@/lib/supabase/types';
+import { requireClerkUserId } from '@/lib/authz';
 
 export async function GET(
   request: Request
 ) {
   try {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
     // Get the cert number from query parameters
     const { searchParams } = new URL(request.url);
     const certNumber = searchParams.get('certNumber');
@@ -84,7 +87,7 @@ export async function GET(
     }
     
     return NextResponse.json({ data: updatedData || cardData });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in PSA cert API:', error);
     return NextResponse.json(
       { error: 'Failed to fetch PSA certification data' },

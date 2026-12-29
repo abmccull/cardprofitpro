@@ -1,4 +1,4 @@
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
@@ -76,24 +76,25 @@ export async function POST(request: Request) {
         message: 'Bid placed successfully',
         bidResult
       });
-    } catch (bidError: any) {
+    } catch (bidError: unknown) {
       console.error('Error placing bid:', bidError);
+      const message = bidError instanceof Error ? bidError.message : 'Failed to place bid';
       
       // Update status to error
       await supabase
         .from('snipes')
         .update({
           status: 'error',
-          error_message: bidError.message || 'Failed to place bid',
+          error_message: message,
         })
         .eq('id', snipeId);
       
       return NextResponse.json(
-        { error: 'Failed to place bid', details: bidError.message },
+        { error: 'Failed to place bid', details: message },
         { status: 500 }
       );
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in bid API:', error);
     return NextResponse.json(
       { error: 'Failed to process bid request' },

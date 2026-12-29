@@ -16,11 +16,20 @@ import { Input } from '@/components/ui-migrated/input';
 import { Label } from '@/components/ui-migrated/label';
 import { Switch } from '@/components/ui-migrated/switch';
 import { LoadingSpinner } from './loading-spinner';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@/lib/supabase/compat';
 import type { Database } from '@/lib/supabase/types';
 
 interface SetBidModalProps {
-  item: any;
+  item: {
+    itemId: string;
+    title: string;
+    price?: { value: number; currency?: string } | number;
+    listingUrl?: string;
+    bidCount?: number;
+    timeLeft?: string;
+    image?: { imageUrl?: string };
+    itemWebUrl?: string;
+  };
   isOpen: boolean;
   onClose: () => void;
 }
@@ -35,9 +44,14 @@ export function SetBidModal({ item, isOpen, onClose }: SetBidModalProps) {
   const [enableSnipe, setEnableSnipe] = useState<boolean>(true);
   const [snipeTime, setSnipeTime] = useState<string>('30');
 
+  const currentPrice =
+    typeof item.price === 'number'
+      ? item.price
+      : item.price?.value ?? 0;
+
   // Calculate the current price + minimum bid increment
-  const suggestedBid = item?.price?.value 
-    ? (parseFloat(item.price.value) + (item.bidCount && item.bidCount > 0 ? 1 : 0)).toFixed(2)
+  const suggestedBid = currentPrice
+    ? (currentPrice + (item.bidCount && item.bidCount > 0 ? 1 : 0)).toFixed(2)
     : '0.00';
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -66,7 +80,7 @@ export function SetBidModal({ item, isOpen, onClose }: SetBidModalProps) {
           user_id: user.id,
           item_id: item.itemId,
           item_title: item.title,
-          current_price: parseFloat(item.price.value),
+          current_price: currentPrice,
           max_bid: parseFloat(maxBid),
           end_time: item.timeLeft || new Date().toISOString(),
           marketplace: 'ebay',
@@ -84,9 +98,9 @@ export function SetBidModal({ item, isOpen, onClose }: SetBidModalProps) {
       // Close modal and refresh data
       onClose();
       router.refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error setting up bid:', error);
-      setError(error.message || 'Failed to set up bid');
+      setError(error instanceof Error ? error.message : 'Failed to set up bid');
     } finally {
       setIsLoading(false);
     }
@@ -106,7 +120,7 @@ export function SetBidModal({ item, isOpen, onClose }: SetBidModalProps) {
           <div className="space-y-1.5">
             <h3 className="font-medium text-sm line-clamp-2">{item?.title}</h3>
             <p className="text-sm text-muted-foreground">
-              Current Price: ${parseFloat(item?.price?.value || '0').toFixed(2)}
+              Current Price: ${currentPrice.toFixed(2)}
             </p>
             {item?.bidCount !== undefined && (
               <p className="text-xs text-muted-foreground">

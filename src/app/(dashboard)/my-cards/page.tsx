@@ -98,7 +98,7 @@ interface CardData {
   all_in_cost?: number | null;
   sale_price?: number | null;
   selling_fees?: number | null;
-  is_sold?: boolean;
+  is_sold?: boolean | null;
   profit?: number | null;
   sales_date?: string | null;
   date_shipped_to_grade?: string | null;
@@ -134,6 +134,13 @@ type ColumnFilter = {
 };
 
 type FilterState = Record<string, ColumnFilter | null>;
+
+function asColumnFilter(filter: unknown): ColumnFilter | null {
+  if (!filter || typeof filter !== 'object' || !('type' in filter)) {
+    return null;
+  }
+  return filter as ColumnFilter;
+}
 
 function CurrencyInput({ value, onChange, onBlur, autoFocus }: { 
   value: number | null | undefined, 
@@ -2289,7 +2296,8 @@ export default function MyCardsPage() {
     if (Object.keys(columnFilters).length > 0) {
       filtered = filtered.filter(card => {
         // Card passes if it matches ALL column filters
-        return Object.entries(columnFilters).every(([columnId, filter]) => {
+        return Object.entries(columnFilters).every(([columnId, rawFilter]) => {
+          const filter = asColumnFilter(rawFilter);
           if (!filter) return true;
           
           const value = card[columnId as keyof CardData];
@@ -2793,7 +2801,8 @@ export default function MyCardsPage() {
               {Object.keys(columnFilters).length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   <div className="text-xs text-muted-foreground mr-1 pt-1">Active Filters:</div>
-                  {Object.entries(columnFilters).map(([columnId, filter]) => {
+                  {Object.entries(columnFilters).map(([columnId, rawFilter]) => {
+                    const filter = asColumnFilter(rawFilter);
                     // Find the column name
                     const column = columns.find(c => c.id === columnId);
                     const columnName = column && typeof column.header === 'string' 
@@ -2913,7 +2922,7 @@ export default function MyCardsPage() {
                                   <div className="flex flex-col items-center h-full justify-between py-1">
                                     <ColumnFilterPopover
                                       column={column}
-                                      currentFilter={columnFilters[column.id]}
+                                      currentFilter={asColumnFilter(columnFilters[column.id])}
                                       uniqueValues={uniqueColumnValues[column.id] || []}
                                       onApplyFilter={(filter) => handleApplyFilter(column.id, filter)}
                                       onClearFilter={() => handleClearFilter(column.id)}

@@ -57,7 +57,7 @@ Example API call:
 
 ```bash
 curl -L -X POST 'https://clsvjpswzounfxbnftzg.supabase.co/functions/v1/calculate-opportunity-score' \
-  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsc3ZqcHN3em91bmZ4Ym5mdHpnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI4NDkzNTUsImV4cCI6MjA1ODQyNTM1NX0.QwNl861pgu8YEDYNwLWpuk-rfjzgUnZBDU3CHIBqBGI' \
+  -H 'Authorization: Bearer $SUPABASE_ANON_KEY' \
   -H 'Content-Type: application/json' \
   --data '{"name":"Functions"}'
 ```

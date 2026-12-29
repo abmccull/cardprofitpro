@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { cookies } from 'next/headers';
-import { createServerComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createServerComponentClient } from '@/lib/supabase/compat';
 import { Database, SportType, BuyingFormat, LocationType } from '@/lib/supabase/types';
 
 const ebaySearchResultSchema = z.object({
@@ -31,8 +31,6 @@ export interface EbaySearchFilters {
 }
 
 export async function searchEbayWithFilters(filters: EbaySearchFilters): Promise<EbaySearchResult[]> {
-  const supabase = createServerComponentClient<Database>({ cookies });
-  
   try {
     // Build eBay API query parameters
     const searchParams = new URLSearchParams();
@@ -48,7 +46,9 @@ export async function searchEbayWithFilters(filters: EbaySearchFilters): Promise
       'Basketball': '214',
       'Football': '215',
       'Hockey': '216',
-      'Soccer': '217'
+      'Soccer': '217',
+      'Pokemon': '183454',
+      'WNBA': '214',
     };
     
     if (filters.sport) {
@@ -162,14 +162,14 @@ export async function saveSearch(
       .insert({
         user_id: userId,
         name,
-        query: filters.query,
-        sport: filters.sport,
-        is_graded: filters.isGraded,
-        buying_format: filters.buyingFormat,
-        location: filters.location,
-        min_price: filters.minPrice,
-        max_price: filters.maxPrice,
-        show_sold: filters.showSold,
+        query: filters.query ?? null,
+        sport: filters.sport ?? null,
+        is_graded: filters.isGraded ?? null,
+        buying_format: filters.buyingFormat ?? null,
+        location: filters.location ?? null,
+        min_price: filters.minPrice ?? null,
+        max_price: filters.maxPrice ?? null,
+        show_sold: filters.showSold ?? false,
         auto_populate: autoPopulate
       })
       .select()

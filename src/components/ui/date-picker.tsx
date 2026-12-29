@@ -42,11 +42,13 @@ export function DatePicker({
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          selected={selected}
-          onSelect={onSelect}
+          selected={selected ?? undefined}
+          onSelect={(date) => onSelect?.(date ?? null)}
           initialFocus
-          minDate={minDate}
-          maxDate={maxDate}
+          disabled={[
+            ...(minDate ? [{ before: minDate }] : []),
+            ...(maxDate ? [{ after: maxDate }] : []),
+          ]}
         />
       </PopoverContent>
     </Popover>

@@ -78,7 +78,7 @@ export function PSAOrderTracker({ initialOrderNumber, className }: PSAOrderTrack
                   {data.cards_count} {data.cards_count === 1 ? 'card' : 'cards'}
                 </p>
               </div>
-              <OrderStatusBadge status={data.status} />
+              <OrderStatusBadge status={data.status ?? 'Unknown'} />
             </div>
 
             <div className="relative">
@@ -94,28 +94,28 @@ export function PSAOrderTracker({ initialOrderNumber, className }: PSAOrderTrack
               <OrderStep 
                 title="Order Received"
                 date={data.received_at ? new Date(data.received_at).toLocaleDateString() : undefined}
-                status={getStepStatus(data.status, 'Order Received')}
+                status={getStepStatus(data.status ?? '', 'Order Received')}
                 icon={<Package className="h-4 w-4" />}
               />
               
               <OrderStep 
                 title="Order Processing"
                 date={data.processing_at ? new Date(data.processing_at).toLocaleDateString() : undefined}
-                status={getStepStatus(data.status, 'Processing')}
+                status={getStepStatus(data.status ?? '', 'Processing')}
                 icon={<Clock className="h-4 w-4" />}
               />
               
               <OrderStep 
                 title="Order Shipped"
                 date={data.shipped_at ? new Date(data.shipped_at).toLocaleDateString() : undefined}
-                status={getStepStatus(data.status, 'Shipped')}
+                status={getStepStatus(data.status ?? '', 'Shipped')}
                 icon={<Truck className="h-4 w-4" />}
               />
               
               <OrderStep 
                 title="Order Completed"
                 date={data.completed_at ? new Date(data.completed_at).toLocaleDateString() : undefined}
-                status={getStepStatus(data.status, 'Completed')}
+                status={getStepStatus(data.status ?? '', 'Completed')}
                 icon={<CheckCircle className="h-4 w-4" />}
               />
             </div>
@@ -123,7 +123,7 @@ export function PSAOrderTracker({ initialOrderNumber, className }: PSAOrderTrack
         )}
       </CardContent>
       <CardFooter className="text-xs text-muted-foreground">
-        {data ? `Last updated: ${new Date(data.updated_at).toLocaleDateString()}` : 
+        {data?.updated_at ? `Last updated: ${new Date(data.updated_at).toLocaleDateString()}` :
           'Enter your order number to start tracking'}
       </CardFooter>
     </Card>

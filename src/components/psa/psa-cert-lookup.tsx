@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui-migrated/button';
 import { Input } from '@/components/ui-migrated/input';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui-migrated/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui-migrated/card';
 import { Switch } from '@/components/ui-migrated/switch';
 import { Label } from '@/components/ui-migrated/label';
 import { PSACardInfo } from './psa-card-info';

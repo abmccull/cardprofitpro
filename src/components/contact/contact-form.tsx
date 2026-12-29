@@ -14,12 +14,11 @@ export function ContactForm() {
     setIsLoading(true);
 
     try {
-      const formData = new FormData(e.currentTarget);
       // TODO: Implement form submission
       // For now, just show a success message
       toast.success('Message sent successfully! We\'ll get back to you soon.');
       e.currentTarget.reset();
-    } catch (error) {
+    } catch {
       toast.error('Failed to send message. Please try again.');
     } finally {
       setIsLoading(false);

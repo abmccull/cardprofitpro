@@ -27,7 +27,7 @@ export default function TermsPage() {
             </p>
             <p>You agree not to:</p>
             <ul className="list-disc pl-6">
-              <li>Modify or copy our platform's materials</li>
+              <li>Modify or copy our platform&apos;s materials</li>
               <li>Use the platform for any commercial purpose without authorization</li>
               <li>Attempt to decompile or reverse engineer the software</li>
               <li>Remove any copyright or proprietary notations</li>

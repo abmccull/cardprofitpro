@@ -3,7 +3,25 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardFooter } from "@/components/ui-migrated/card";
 import { Badge } from "@/components/ui-migrated/badge";
 
-export function CardList({ cards, type }) {
+interface CardListItem {
+  id: string;
+  name: string;
+  grade?: string | null;
+  year?: number | null;
+  manufacturer?: string | null;
+  sport?: string | null;
+  created_at?: string | null;
+  purchase_price?: number | null;
+  target_price?: number | null;
+  watchlist_notes?: string | null;
+}
+
+interface CardListProps {
+  cards: CardListItem[];
+  type: 'inventory' | 'watchlist';
+}
+
+export function CardList({ cards, type }: CardListProps) {
   if (!cards.length) {
     return (
       <div className="text-center py-12 border rounded-lg bg-gray-50">

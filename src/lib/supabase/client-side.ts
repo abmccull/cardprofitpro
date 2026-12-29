@@ -1,4 +1,4 @@
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@/lib/supabase/compat';
 import type { Database } from './types';
 
 // Add debug mode flag
@@ -28,7 +28,7 @@ export function createClientSideClient() {
     options: {
       global: {
         // Add error and request hooks for debugging
-        fetch: (...args) => {
+        fetch: (...args: Parameters<typeof fetch>) => {
           // Only add hooks in debug mode to avoid performance impact in production
           if (DEBUG_MODE) {
             const [url, config] = args;
@@ -44,7 +44,7 @@ export function createClientSideClient() {
                   : config.body;
                   
                 console.debug('Request body:', body);
-              } catch (e) {
+              } catch {
                 // Not JSON or can't be parsed, ignore
               }
             }

@@ -1,10 +1,9 @@
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
 import { 
   getOrderProgressByOrderNumber,
-  PSAOrderProgress,
   PSAOrderResponse
 } from '@/lib/psa-api';
 import type { Database } from '@/lib/supabase/types';
@@ -42,7 +41,9 @@ export async function GET(
     
     // If we have recent data (less than 1 hour old), use it
     if (existingOrder && !fetchError) {
-      const lastChecked = new Date(existingOrder.last_checked);
+      const lastChecked = existingOrder.last_checked
+        ? new Date(existingOrder.last_checked)
+        : new Date(0);
       const now = new Date();
       const minutesSinceUpdate = (now.getTime() - lastChecked.getTime()) / (1000 * 60);
       
@@ -92,7 +93,7 @@ export async function GET(
     }
     
     return NextResponse.json({ data: updatedData || orderProgress });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in PSA order API:', error);
     return NextResponse.json(
       { error: 'Failed to fetch PSA order data' },
@@ -167,7 +168,7 @@ export async function POST(
     }
     
     return NextResponse.json({ data, message: 'Successfully added order to tracking' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in PSA order API:', error);
     return NextResponse.json(
       { error: 'Failed to add PSA order tracking' },

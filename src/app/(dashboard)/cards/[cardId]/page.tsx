@@ -1,15 +1,15 @@
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import { createServerComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createServerComponentClient } from '@/lib/supabase/compat';
 import { cookies } from 'next/headers';
 import { Card } from '@/components/ui-migrated/card';
 import { Skeleton } from '@/components/ui-migrated/skeleton';
 import { CardAnalysis } from '@/components/card-analysis';
 
 interface CardDetailPageProps {
-  params: {
+  params: Promise<{
     cardId: string;
-  };
+  }>;
 }
 
 interface CardAnalysisRecord {
@@ -45,6 +45,22 @@ interface Card {
   purchase_price?: number;
   target_price?: number;
   card_analyses?: CardAnalysisRecord[];
+}
+
+function readQualityAssessment(value: Record<string, unknown> | null): {
+  quality: string;
+  confidence: number;
+  issues: string[];
+} {
+  if (!value) {
+    return { quality: 'unknown', confidence: 0, issues: [] };
+  }
+  const quality = typeof value.quality === 'string' ? value.quality : 'unknown';
+  const confidence = typeof value.confidence === 'number' ? value.confidence : 0;
+  const issues = Array.isArray(value.issues)
+    ? value.issues.filter((issue): issue is string => typeof issue === 'string')
+    : [];
+  return { quality, confidence, issues };
 }
 
 async function CardDetail({ cardId }: { cardId: string }) {
@@ -102,31 +118,34 @@ async function CardDetail({ cardId }: { cardId: string }) {
         <CardAnalysis cardId={cardId} />
       </div>
 
-      {card.card_analyses?.length > 0 && (
+      {Array.isArray(card.card_analyses) && card.card_analyses.length > 0 && (
         <div className="space-y-4">
           <h3 className="text-lg font-semibold">Analysis History</h3>
           <div className="space-y-4">
-            {card.card_analyses.map((analysis: CardAnalysisRecord) => (
+            {card.card_analyses.map((analysis) => {
+              const quality = readQualityAssessment(analysis.quality_assessment);
+              return (
               <Card key={analysis.analyzed_at} className="p-4">
                 <p className="text-sm text-muted-foreground">
                   Analyzed on {new Date(analysis.analyzed_at).toLocaleDateString()}
                 </p>
                 <div className="mt-2">
                   <p className="text-sm">
-                    Quality: {analysis.quality_assessment.quality} (
-                    {Math.round(analysis.quality_assessment.confidence * 100)}%
+                    Quality: {quality.quality} (
+                    {Math.round(quality.confidence * 100)}%
                     confidence)
                   </p>
-                  {analysis.quality_assessment.issues.length > 0 && (
+                  {quality.issues.length > 0 && (
                     <ul className="mt-1 list-disc list-inside text-sm">
-                      {analysis.quality_assessment.issues.map((issue: string, i: number) => (
+                      {quality.issues.map((issue: string, i: number) => (
                         <li key={i}>{issue}</li>
                       ))}
                     </ul>
                   )}
                 </div>
               </Card>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -134,7 +153,8 @@ async function CardDetail({ cardId }: { cardId: string }) {
   );
 }
 
-export default function CardDetailPage({ params }: CardDetailPageProps) {
+export default async function CardDetailPage({ params }: CardDetailPageProps) {
+  const { cardId } = await params;
   return (
     <Suspense
       fallback={
@@ -158,7 +178,7 @@ export default function CardDetailPage({ params }: CardDetailPageProps) {
         </div>
       }
     >
-      <CardDetail cardId={params.cardId} />
+      <CardDetail cardId={cardId} />
     </Suspense>
   );
 } 

@@ -12,7 +12,7 @@ declare module 'chroma-js' {
 
   interface ChromaStatic {
     scale(colors: string[]): Scale;
-    mix(color1: string, color2: string, ratio?: number, mode?: string): any;
+    mix(color1: string, color2: string, ratio?: number, mode?: string): { hex: () => string };
     contrast(color1: string, color2: string): number;
     brewer: Record<string, string[]>;
   }

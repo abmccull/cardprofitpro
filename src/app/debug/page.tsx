@@ -20,7 +20,7 @@ interface CardData {
   sport?: string | null;
   created_at?: string | null;
   owner_id?: string | null;
-  [key: string]: any; // Allow for other fields that might be returned
+  [key: string]: unknown;
 }
 
 // Define the debug info structure
@@ -28,9 +28,9 @@ interface DebugInfo {
   connected?: boolean;
   urls?: { supabaseUrl: string };
   error?: string | null;
-  details?: any; // This could be a PostgrestError or other error type
+  details?: unknown;
   tablesAvailable?: Array<{ table_name: string }>;
-  cardsTableInfo?: any; // Result from the RPC call
+  cardsTableInfo?: unknown;
   sampleCards?: CardData[];
 }
 
@@ -78,7 +78,7 @@ export default function DebugPage() {
       setCreatingCard(true);
       setCardCreationResult(null);
       
-      const response = await fetch(`/debug-actions/create-test-card?userId=${auth.userId}`);
+      const response = await fetch('/debug-actions/create-test-card');
       const result = await response.json();
       
       if (response.ok) {
@@ -190,10 +190,10 @@ export default function DebugPage() {
               </div>
             )}
 
-            {debugInfo?.cardsTableInfo && (
+            {debugInfo?.cardsTableInfo != null && (
               <div className="p-4 border rounded-md">
                 <h2 className="text-xl font-semibold mb-2">Cards Table Structure</h2>
-                <pre className="overflow-auto p-2 bg-gray-100 rounded">{JSON.stringify(debugInfo.cardsTableInfo, null, 2)}</pre>
+                <pre className="overflow-auto p-2 bg-gray-100 rounded">{String(JSON.stringify(debugInfo.cardsTableInfo, null, 2) ?? '')}</pre>
               </div>
             )}
 

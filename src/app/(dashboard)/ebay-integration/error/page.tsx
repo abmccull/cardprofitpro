@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { AlertCircle } from 'lucide-react';
 
 interface ErrorPageProps {
-  searchParams: {
+  searchParams: Promise<{
     message?: string;
-  };
+  }>;
 }
 
 export default async function EbayErrorPage({ searchParams }: ErrorPageProps) {

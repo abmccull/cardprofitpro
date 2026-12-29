@@ -130,30 +130,30 @@ export async function POST(request: Request) {
         { error: 'Invalid action', details: `Action '${action}' is not supported` },
         { status: 400 }
       );
-    } catch (supabaseError: any) {
+    } catch (supabaseError: unknown) {
       console.error("❌ API Route: Supabase client error", {
-        message: supabaseError.message,
-        stack: supabaseError.stack
+        message: supabaseError instanceof Error ? supabaseError.message : String(supabaseError),
+        stack: supabaseError instanceof Error ? supabaseError.stack : undefined
       });
       
       return NextResponse.json(
         { 
           error: 'Supabase client error', 
-          details: supabaseError.message
+          details: supabaseError instanceof Error ? supabaseError.message : String(supabaseError)
         },
         { status: 500 }
       );
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("❌ API Route: Unhandled error in users API", {
-      message: error.message,
-      stack: error.stack
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
     });
     
     return NextResponse.json(
       { 
         error: 'Internal server error', 
-        details: error.message || 'Unknown error occurred'
+        details: error instanceof Error ? error.message : 'Unknown error occurred'
       },
       { status: 500 }
     );

@@ -18,7 +18,7 @@ export function NewsletterForm() {
       // For now, just show a success message
       toast.success('Successfully subscribed to newsletter!');
       setEmail('');
-    } catch (error) {
+    } catch {
       toast.error('Failed to subscribe to newsletter');
     } finally {
       setIsLoading(false);

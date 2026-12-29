@@ -20,7 +20,7 @@ setInterval(() => {
   syncAttempts = 0;
 }, RESET_INTERVAL);
 
-export async function POST(request: Request) {
+export async function POST() {
   // Implement rate limiting to prevent API flooding
   syncAttempts++;
   if (syncAttempts > MAX_SYNC_ATTEMPTS) {
@@ -34,10 +34,9 @@ export async function POST(request: Request) {
   logger.debug(`Starting user sync [${transactionId}]`);
   
   try {
-    // Try to get authenticated user from Clerk middleware
+    // Trust only the Clerk session. Client-supplied identity headers are ignored.
     let userId: string | null = null;
 
-    // Method 1: Try to get user from auth() function
     try {
       const authResult = await auth();
       if (authResult.userId) {
@@ -48,16 +47,6 @@ export async function POST(request: Request) {
       logger.debug(`Failed to get user from auth() middleware: ${authError} [${transactionId}]`);
     }
 
-    // Method 2: Check for user ID in headers (passed explicitly by the client)
-    if (!userId) {
-      const clerkUserIdHeader = request.headers.get('X-Clerk-User-Id');
-      if (clerkUserIdHeader) {
-        userId = clerkUserIdHeader;
-        logger.debug(`Found user ID from request header: ${userId} [${transactionId}]`);
-      }
-    }
-
-    // Method 3: Try to get current user (fallback)
     if (!userId) {
       try {
         const user = await currentUser();

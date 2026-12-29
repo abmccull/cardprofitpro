@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { Button } from "@/components/ui-migrated/button";
@@ -9,10 +9,9 @@ import { Label } from "@/components/ui-migrated/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui-migrated/radio-group";
 import { Textarea } from "@/components/ui-migrated/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui-migrated/select";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui-migrated/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui-migrated/card";
 import { toast } from "@/components/ui-migrated/use-toast";
 import { createClientSideClient } from '@/lib/supabase/client-side';
-import type { Database } from "@/lib/supabase/types"; // Import Database type
 import { 
   PurchaseSource, 
   CardStatus, 
@@ -21,7 +20,7 @@ import {
   LocationType, 
   GradingCompany 
 } from "@/lib/supabase/types";
-import { Upload, X, Image as ImageIcon, Search, CheckIcon, ChevronsUpDown } from "lucide-react";
+import { Upload, X, Image as ImageIcon, CheckIcon, ChevronsUpDown } from "lucide-react";
 import Image from "next/image";
 import {
   Command,
@@ -66,27 +65,6 @@ interface FormData {
   location: LocationType | '';
   purchase_link: string;
   image: File | null;
-}
-
-interface CardData {
-  owner_id: string | undefined;
-  name: string;
-  player: string;
-  year: number;
-  manufacturer: string;
-  sport: string;
-  grade?: string;
-  purchase_price?: number;
-  status?: string;
-  image_url?: string;
-  created_at: string;
-  updated_at: string;
-  is_graded?: boolean;
-  is_watchlist: boolean;
-  target_price?: number;
-  watchlist_notes?: string;
-  is_sold: boolean;
-  source?: PurchaseSource;
 }
 
 interface CardDataInsert {
@@ -186,7 +164,7 @@ export default function AddCardPage() {
         
         try {
           data = JSON.parse(responseText);
-        } catch (parseError) {
+        } catch {
           console.error('Failed to parse response:', responseText);
           throw new Error('Invalid response from server');
         }

@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { createClient, PostgrestError } from '@supabase/supabase-js';
 import { Database } from '@/lib/supabase/types';
+import { isCardUpdatableField } from '@/lib/card-fields';
+import { requireClerkUserIdForAction, resolveOwnerIds } from '@/lib/authz';
 
 // Define the CardData interface based on what we observed in myCards page
 interface CardData {
@@ -25,7 +27,7 @@ interface CardData {
   all_in_cost?: number | null;
   sale_price?: number | null;
   selling_fees?: number | null;
-  is_sold?: boolean;
+  is_sold?: boolean | null;
   profit?: number | null;
   sales_date?: string | null;
   date_shipped_to_grade?: string | null;
@@ -43,8 +45,11 @@ interface CardData {
  * Fetch cards from Supabase database for the specified user
  */
 export async function getCardsByUserId(userId: string): Promise<CardData[]> {
-  console.log('Fetching real cards for user:', userId);
-  
+  const clerkUserId = await requireClerkUserIdForAction();
+  if (userId && userId !== clerkUserId) {
+    console.warn('Ignoring mismatched userId in getCardsByUserId');
+  }
+
   // Create Supabase client with SERVICE ROLE KEY to bypass RLS
   const supabase = createClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -52,11 +57,11 @@ export async function getCardsByUserId(userId: string): Promise<CardData[]> {
   );
   
   try {
-    // Query the cards table for the specified user
+    const ownerIds = await resolveOwnerIds(clerkUserId);
     const { data, error } = await supabase
       .from('cards')
       .select('*')
-      .eq('owner_id', userId);
+      .in('owner_id', ownerIds);
       
     if (error) {
       console.error('Error fetching cards:', error);
@@ -80,8 +85,11 @@ export async function updateCardField(
   field: string,
   value: string | number | boolean | null
 ): Promise<void> {
-  console.log('Updating card field in Supabase:', { cardId, field, value });
-  
+  const clerkUserId = await requireClerkUserIdForAction();
+  if (!isCardUpdatableField(field)) {
+    throw new Error(`Field ${field} cannot be updated`);
+  }
+
   // Create Supabase client with SERVICE ROLE KEY to bypass RLS
   const supabase = createClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -89,11 +97,12 @@ export async function updateCardField(
   );
   
   try {
-    // Update the specified field
+    const ownerIds = await resolveOwnerIds(clerkUserId);
     const { error } = await supabase
       .from('cards')
-      .update({ [field]: value })
-      .eq('id', cardId);
+      .update({ [field]: value } as Database['public']['Tables']['cards']['Update'])
+      .eq('id', cardId)
+      .in('owner_id', ownerIds);
       
     if (error) {
       console.error('Error updating card field:', error);
@@ -118,11 +127,14 @@ export async function uploadCardImage(
   cardId: string, 
   formData: FormData
 ): Promise<{ imageUrl: string, thumbnailUrl: string }> {
-  console.log('Uploading card image to Supabase Storage for cardId:', cardId);
-  
+  const clerkUserId = await requireClerkUserIdForAction();
+
   const file = formData.get('file') as File;
   if (!file) {
     throw new Error('No file provided');
+  }
+  if (!file.type.startsWith('image/')) {
+    throw new Error('File must be an image');
   }
   
   // Create Supabase client with SERVICE ROLE KEY to bypass RLS
@@ -157,14 +169,15 @@ export async function uploadCardImage(
     const imageUrl = imageData.publicUrl;
     const thumbnailUrl = imageUrl; // In a real app, you would generate a thumbnail
     
-    // Update the card record with the new image URLs
+    const ownerIds = await resolveOwnerIds(clerkUserId);
     const { error: updateError } = await supabase
       .from('cards')
       .update({
         image_url: imageUrl,
         thumbnail_url: thumbnailUrl
       })
-      .eq('id', cardId);
+      .eq('id', cardId)
+      .in('owner_id', ownerIds);
       
     if (updateError) {
       throw new Error(`Error updating card with image URLs: ${updateError.message}`);
@@ -192,7 +205,7 @@ interface DebugConnectionResult {
   cardsTableInfo?: Record<string, unknown> | null;
   sampleCards?: Record<string, unknown>[] | null;
   error?: string | null;
-  details?: PostgrestError | string | null;
+  details?: PostgrestError | string | { message: string; details: string } | null;
   urls?: {
     supabaseUrl: string;
   };
@@ -202,6 +215,10 @@ interface DebugConnectionResult {
  * Debug function to inspect the database structure and check for permissions issues
  */
 export async function debugSupabaseConnection(): Promise<DebugConnectionResult> {
+  if (process.env.NODE_ENV === 'production') {
+    return { connected: false, error: 'Debug endpoints are disabled in production' };
+  }
+  await requireClerkUserIdForAction();
   console.log('Running Supabase debug check');
   
   // Create Supabase client with SERVICE ROLE KEY to bypass RLS
@@ -212,7 +229,7 @@ export async function debugSupabaseConnection(): Promise<DebugConnectionResult> 
   
   try {
     // 1. Check if we can connect to Supabase using a simple health table query
-    const { data: healthData, error: healthError } = await supabase
+    const { error: healthError } = await supabase
       .from('_health')
       .select('*')
       .limit(1);
@@ -229,7 +246,7 @@ export async function debugSupabaseConnection(): Promise<DebugConnectionResult> 
     
     // 2. Get all available tables as a direct query
     // Just select from the cards table as a test - no schema access needed
-    const { data: cardsData, error: cardsError } = await supabase
+    const { error: cardsError } = await supabase
       .from('cards')
       .select('id')
       .limit(5);
@@ -241,7 +258,7 @@ export async function debugSupabaseConnection(): Promise<DebugConnectionResult> 
     ];
     
     // 3. Try to get sample cards
-    const { data: sampleCards, error: sampleCardsError } = await supabase
+    const { data: sampleCards } = await supabase
       .from('cards')
       .select('*')
       .limit(5);
@@ -287,6 +304,10 @@ export async function debugSupabaseConnection(): Promise<DebugConnectionResult> 
  * Get all cards regardless of owner - for debugging purposes only
  */
 export async function getAllCards(): Promise<CardData[]> {
+  if (process.env.NODE_ENV === 'production') {
+    return [];
+  }
+  await requireClerkUserIdForAction();
   console.log('Getting all cards regardless of owner');
   
   // Create Supabase client with SERVICE ROLE KEY to bypass RLS

@@ -1,7 +1,9 @@
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createRouteHandlerClient } from '@/lib/supabase/compat';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { requireClerkUserId } from '@/lib/authz';
+import type { TaskStatus } from '@/lib/supabase/types';
 
 type Task = {
   id: string;
@@ -15,8 +17,6 @@ type Task = {
   };
 };
 
-type TaskInput = z.infer<typeof taskSchema>;
-
 const taskSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().min(1, 'Description is required'),
@@ -24,8 +24,15 @@ const taskSchema = z.object({
   due_date: z.string().min(1, 'Due date is required'),
 });
 
+type TaskInput = z.infer<typeof taskSchema>;
+
 export async function GET(request: Request) {
   try {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
     const supabase = createRouteHandlerClient({ cookies });
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
@@ -40,7 +47,7 @@ export async function GET(request: Request) {
       `);
 
     if (status && status !== 'all') {
-      query = query.eq('status', status);
+      query = query.eq('status', status as TaskStatus);
     }
 
     const { data, error } = await query;
@@ -65,8 +72,13 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
     const supabase = createRouteHandlerClient({ cookies });
-    const json = await request.json() as TaskInput;
+    const json = taskSchema.parse(await request.json()) as TaskInput;
 
     const { data, error } = await supabase
       .from('tasks')
@@ -75,6 +87,7 @@ export async function POST(request: Request) {
           title: json.title,
           description: json.description,
           assigned_to: json.assigned_to,
+          assigned_by: authResult.userId,
           due_date: json.due_date,
           status: 'pending'
         }
@@ -96,8 +109,14 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    const authResult = await requireClerkUserId();
+    if ('error' in authResult) {
+      return authResult.error;
+    }
+
     const supabase = createRouteHandlerClient({ cookies });
-    const { id, ...updates } = await request.json() as Task & { id: string };
+    const { id, vas, ...updates } = await request.json() as Task & { id: string };
+    void vas;
     
     const { data, error } = await supabase
       .from('tasks')

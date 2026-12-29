@@ -44,8 +44,6 @@ export default function EbayIntegrationClient({ initialStatus }: EbayIntegration
   
   // Determine if buttons should be initially disabled (e.g., if not authenticated on server load)
   // This is a basic check; more robust check might involve a client-side auth check if needed
-  const initiallyUnauthenticated = initialStatus.reason === 'User not authenticated';
-
   return (
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">eBay Integration</h1>
@@ -169,7 +167,7 @@ export default function EbayIntegrationClient({ initialStatus }: EbayIntegration
             <div>
               <h3 className="font-medium mb-2">Why connect to eBay?</h3>
               <p className="text-sm text-gray-600">
-                Connecting your eBay account lets Card Profit Pro search through millions of listings to help you find exactly what you're looking for.
+                Connecting your eBay account lets Card Profit Pro search through millions of listings to help you find exactly what you&apos;re looking for.
               </p>
             </div>
             

@@ -23,6 +23,7 @@ export interface Database {
           id?: string
           ebay_user_id?: string
         }
+        Relationships: []
       }
       tasks: {
         Row: {
@@ -38,6 +39,7 @@ export interface Database {
           id?: string
           ebay_user_id?: string
         }
+        Relationships: []
       }
       messages: {
         Row: {
@@ -53,6 +55,7 @@ export interface Database {
           id?: string
           ebay_user_id?: string
         }
+        Relationships: []
       }
       threads: {
         Row: {
@@ -68,6 +71,7 @@ export interface Database {
           id?: string
           ebay_user_id?: string
         }
+        Relationships: []
       }
       deletion_logs: {
         Row: {
@@ -103,14 +107,11 @@ export interface Database {
           completed_at?: string | null
           error_message?: string | null
         }
+        Relationships: []
       }
     }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      [_ in never]: never
-    }
+    Views: Record<string, never>
+    Functions: Record<string, never>
     Enums: {
       [_ in never]: never
     }

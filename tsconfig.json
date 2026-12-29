@@ -23,7 +23,8 @@
     ],
     "paths": {
       "@/*": [
-        "./src/*"
+        "./src/*",
+        "./*"
       ]
     },
     "target": "ES2017"
@@ -32,9 +33,15 @@
     "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
+    "**/*.d.ts",
     ".next/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "components",
+    "hooks",
+    "utils",
+    "lib",
+    "middleware.ts"
   ]
 }

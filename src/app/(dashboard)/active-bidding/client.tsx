@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useUser } from '@clerk/nextjs';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@/lib/supabase/compat';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui-migrated/card';
 import { Button } from '@/components/ui-migrated/button';
 import { AlertCircle, Clock, ExternalLink, TimerOff, Check, AlertTriangle } from 'lucide-react';
@@ -42,9 +42,9 @@ export default function ActiveBiddingClient() {
       
       setSnipes(data || []);
       setError(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error loading snipes:', err);
-      setError(err.message || 'Failed to load active bids');
+      setError(err instanceof Error ? err.message : 'Failed to load active bids');
     } finally {
       setIsLoading(false);
     }
@@ -64,9 +64,9 @@ export default function ActiveBiddingClient() {
       
       // Refresh the list
       loadSnipes();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error cancelling snipe:', err);
-      setError(err.message || 'Failed to cancel bid');
+      setError(err instanceof Error ? err.message : 'Failed to cancel bid');
     }
   };
 
@@ -163,7 +163,7 @@ export default function ActiveBiddingClient() {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>No active bids</AlertTitle>
           <AlertDescription>
-            You don't have any active bids or snipes set up yet.
+            You don&apos;t have any active bids or snipes set up yet.
             <div className="mt-2">
               <Button asChild size="sm" variant="outline">
                 <a href="/card-discovery">Discover Cards</a>
